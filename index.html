@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sylvestris &amp; Stormwraith · 3D Raid Replay · WoW Forever</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Full-bleed 3D WebGL viewport + crisp 2D screen-space overlay canvas -->
+  <div id="viewport" class="viewport">
+    <canvas id="webgl-canvas" class="webgl-canvas" aria-label="3D raid fight replay arena"></canvas>
+    <canvas id="overlay-canvas" class="overlay-canvas" aria-hidden="true"></canvas>
+  </div>
+
+  <!-- Floating unhide button when HUD is hidden -->
+  <button type="button" id="unhide-hud-btn" class="hud-unhide-btn" hidden title="Show HUD (H)">
+    Show HUD (H)
+  </button>
+
+  <!-- HUD Shell -->
+  <div id="hud" class="hud">
+    <!-- TOP BAR: Encounter identity, shared boss frames, cast bar, camera presets & controls -->
+    <header class="hud-top">
+      <div class="top-brand">
+        <div class="crest" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 2L15 8L21 9L16.5 13.5L17.8 20L12 16.8L6.2 20L7.5 13.5L3 9L9 8L12 2Z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">Sylvestris &amp; Stormwraith</h1>
+          <div class="brand-meta">
+            <span>Hyjal Summit · 20N · Kill</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <a href="https://forever.warcraftlogs.com/reports/QT87xBgHLcrhd9jP?fight=33" target="_blank" rel="noopener noreferrer">WCL #33</a>
+            <span class="dot" aria-hidden="true">·</span>
+            <span id="phase-badge" class="phase-badge phase-1">Phase 1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual Boss Unit Frames (shared HP pool) -->
+      <section class="boss-frames" aria-label="Boss health and cast bars">
+        <div class="boss-shared-bar-wrap">
+          <div class="boss-pair-labels">
+            <button type="button" class="boss-chip active" id="boss-chip-97" data-select-actor="97">
+              <span class="boss-dot boss-syl"></span>
+              <span>Sylvestris Dusksong</span>
+              <span class="boss-state-tag" id="boss-state-97">Active</span>
+            </button>
+            <div class="boss-shared-nums">
+              <span id="boss-hp-text">1,980,455 / 1,980,455</span>
+              <strong id="boss-hp-pct">100.0%</strong>
+            </div>
+            <button type="button" class="boss-chip" id="boss-chip-96" data-select-actor="96">
+              <span class="boss-state-tag" id="boss-state-96">Elune's Grace</span>
+              <span>Stormwraith</span>
+              <span class="boss-dot boss-sto"></span>
+            </button>
+          </div>
+          <div class="boss-hp-track">
+            <div class="boss-hp-fill" id="boss-hp-fill" style="width: 100%"></div>
+            <div class="boss-hp-tick" style="left: 66.7%" title="Phase 2 (~67%)"></div>
+            <div class="boss-hp-tick" style="left: 33.3%" title="Phase 3 (~33%)"></div>
+          </div>
+          <!-- Dual Boss Target + Cast/Skill Row -->
+          <div class="boss-pair-details">
+            <div class="boss-detail-col" id="boss-detail-97">
+              <button type="button" class="boss-tgt-btn" id="boss-tgt-97" title="Click to inspect target">→ -</button>
+              <div class="boss-mini-cast" id="boss-cast-97">
+                <div class="boss-mini-fill" id="boss-cast-fill-97"></div>
+                <span class="boss-mini-text" id="boss-cast-text-97">Idle</span>
+              </div>
+            </div>
+            <div class="boss-detail-col right" id="boss-detail-96">
+              <div class="boss-mini-cast" id="boss-cast-96">
+                <div class="boss-mini-fill" id="boss-cast-fill-96"></div>
+                <span class="boss-mini-text" id="boss-cast-text-96">Shielded</span>
+              </div>
+              <button type="button" class="boss-tgt-btn" id="boss-tgt-96" title="Click to inspect target">→ -</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Camera presets & utility buttons -->
+      <div class="top-controls">
+        <div class="cam-group" role="group" aria-label="Camera presets">
+          <button type="button" class="cam-btn active" data-cam="overview" title="Overview (1)">1</button>
+          <button type="button" class="cam-btn" data-cam="boss" title="Boss POV (2)">2</button>
+          <button type="button" class="cam-btn" data-cam="2" title="Follow So Gun - Main Tank (3)">3</button>
+          <button type="button" class="cam-btn" data-cam="19" title="Follow Curry Supersaiyan - Off Tank (4)">4</button>
+          <button type="button" class="cam-btn" data-cam="3" title="Follow Arleo Oo - Stream POV (5)">5</button>
+        </div>
+
+        <label class="range-select-wrap" title="Range ring around selected player">
+          <span class="sr-only">Range ring distance</span>
+          <select id="range-ring-select" class="wow-select" aria-label="Range ring yards">
+            <option value="0">Ring: Off</option>
+            <option value="8">Ring: 8 yd</option>
+            <option value="10" selected>Ring: 10 yd</option>
+            <option value="15">Ring: 15 yd</option>
+            <option value="30">Ring: 30 yd</option>
+          </select>
+        </label>
+
+        <button type="button" id="targets-toggle-btn" class="icon-btn" aria-pressed="true" title="Toggle all player target lines">
+          Targets
+        </button>
+        <button type="button" id="options-btn" class="icon-btn" popovertarget="options-popover" title="Display options">
+          Layers
+        </button>
+        <button type="button" id="yt-toggle-btn" class="icon-btn" aria-pressed="false" title="Toggle synced YouTube POV">
+          Video
+        </button>
+        <button type="button" id="mute-btn" class="icon-btn" aria-pressed="false" title="Mute or unmute audio cues (M)">
+          SFX
+        </button>
+        <button type="button" id="hide-hud-btn" class="icon-btn" title="Hide HUD (H)">
+          Hide
+        </button>
+      </div>
+    </header>
+
+    <!-- Display Options Native Popover -->
+    <div id="options-popover" class="options-popover" popover>
+      <div class="popover-title">3D &amp; Overlay Layers</div>
+      <label class="opt-row"><input type="checkbox" id="opt-nameplates" checked> Floating nameplates</label>
+      <label class="opt-row"><input type="checkbox" id="opt-skills" checked> Live spell / skill tags</label>
+      <label class="opt-row"><input type="checkbox" id="opt-all-targets" checked> All player target lines</label>
+      <label class="opt-row"><input type="checkbox" id="opt-aggro" checked> Boss target lines</label>
+      <label class="opt-row"><input type="checkbox" id="opt-fct" checked> Floating combat numbers</label>
+      <label class="opt-row"><input type="checkbox" id="opt-telegraphs" checked> Spell telegraphs &amp; VFX</label>
+      <label class="opt-row"><input type="checkbox" id="opt-hitboxes" checked> Boss hitbox &amp; facing cone</label>
+      <label class="opt-row"><input type="checkbox" id="opt-grid" checked> Yard grid &amp; distance rings</label>
+      <label class="opt-row"><input type="checkbox" id="opt-callouts" checked> Key moment callouts</label>
+      <div class="popover-foot">
+        Keys: <kbd>Space</kbd> Play · <kbd>WASD</kbd> Pan · <kbd>1–5</kbd> Cam · <kbd>←/→</kbd> ±5s · <kbd>H</kbd> HUD · <kbd>M</kbd> Mute
+      </div>
+    </div>
+
+    <!-- Callout Toast Banner (top-centre) -->
+    <div id="callout-toast" class="callout-toast" role="status" aria-live="polite" hidden>
+      <div class="callout-badge" id="callout-badge">PHASE</div>
+      <div class="callout-body">
+        <div class="callout-title" id="callout-title"></div>
+        <div class="callout-text" id="callout-text"></div>
+      </div>
+      <button type="button" id="callout-close" class="callout-close" aria-label="Dismiss callout">×</button>
+    </div>
+
+    <!-- LEFT DRAWER: 4x5 Raid Frames + Selected Unit Inspector -->
+    <aside class="hud-left" id="hud-left" aria-label="Raid frames and unit inspector">
+      <div class="panel raid-panel">
+        <div class="panel-head">
+          <h2>Raid Frames <span class="muted" id="alive-count">20/20</span></h2>
+          <button type="button" class="collapse-btn" data-collapse="hud-left" title="Collapse left panel" aria-label="Collapse left panel">◀</button>
+        </div>
+        <div class="raid-grid" id="raid-grid"></div>
+      </div>
+
+      <div class="panel inspector-panel" id="inspector-panel">
+        <div class="panel-head">
+          <h2 id="insp-title">So Gun</h2>
+          <button type="button" class="follow-btn" id="insp-follow-btn" aria-pressed="false">Follow</button>
+        </div>
+        <div class="insp-sub" id="insp-sub">Paladin · Protection · Tank</div>
+        <div class="insp-bars">
+          <div class="insp-bar-row">
+            <span class="insp-bar-label">HP</span>
+            <div class="insp-bar-track"><div class="insp-bar-fill hp" id="insp-hp-fill"></div></div>
+            <span class="insp-bar-val" id="insp-hp-val">0 / 0</span>
+          </div>
+          <div class="insp-bar-row" id="insp-res-row">
+            <span class="insp-bar-label" id="insp-res-label">MP</span>
+            <div class="insp-bar-track"><div class="insp-bar-fill mana" id="insp-res-fill"></div></div>
+            <span class="insp-bar-val" id="insp-res-val">0 / 0</span>
+          </div>
+        </div>
+        <div class="insp-target-row">
+          <span class="stat-k">Targeting</span>
+          <button type="button" class="insp-target-btn" id="insp-target-btn">None</button>
+        </div>
+        <div class="insp-cast-wrap">
+          <div class="insp-cast-track">
+            <div class="insp-cast-fill" id="insp-cast-fill"></div>
+            <span class="insp-cast-text" id="insp-cast-text">Idle</span>
+            <span class="insp-cast-time" id="insp-cast-time"></span>
+          </div>
+        </div>
+        <div class="insp-stats">
+          <div class="stat-box"><span class="stat-k">DPS</span><strong id="insp-dps">0</strong></div>
+          <div class="stat-box"><span class="stat-k">HPS</span><strong id="insp-hps">0</strong></div>
+          <div class="stat-box"><span class="stat-k">DTPS</span><strong id="insp-dtps">0</strong></div>
+          <div class="stat-box"><span class="stat-k">Pos (yd)</span><strong id="insp-pos">0, 0</strong></div>
+        </div>
+        <div class="insp-auras-wrap">
+          <span class="stat-k">Active Debuffs / Buffs</span>
+          <div class="insp-auras" id="insp-auras"><span class="muted">None</span></div>
+        </div>
+        <div class="insp-recent-wrap">
+          <span class="stat-k">Recent Skills</span>
+          <div class="insp-recent scroller" id="insp-recent"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Left Re-open Tab -->
+    <button type="button" class="reopen-tab left" id="reopen-left" hidden title="Show raid frames">Raid ▶</button>
+
+    <!-- RIGHT DRAWER: DBM Timers + Tabbed Meters / Combat Log / Deaths -->
+    <aside class="hud-right" id="hud-right" aria-label="Boss timers and combat analytics">
+      <div class="panel dbm-panel">
+        <div class="panel-head">
+          <h2>Ability Timers</h2>
+          <button type="button" class="collapse-btn" data-collapse="hud-right" title="Collapse right panel" aria-label="Collapse right panel">▶</button>
+        </div>
+        <div class="dbm-list scroller" id="dbm-list"></div>
+      </div>
+
+      <div class="panel analytics-panel">
+        <div class="tabs-bar" role="tablist" aria-label="Analytics views">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="meters">Meters</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="log">Combat Log</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="deaths">Deaths (6)</button>
+        </div>
+
+        <!-- Meters Tab -->
+        <div class="tab-pane active" id="pane-meters" role="tabpanel">
+          <div class="sub-pills" role="group" aria-label="Meter metric">
+            <button type="button" class="pill active" data-metric="dmg">DPS</button>
+            <button type="button" class="pill" data-metric="heal">HPS</button>
+            <button type="button" class="pill" data-metric="taken">DTPS</button>
+          </div>
+          <div class="meter-list scroller" id="meter-list"></div>
+        </div>
+
+        <!-- Combat Log Tab -->
+        <div class="tab-pane" id="pane-log" role="tabpanel" hidden>
+          <div class="sub-pills log-filters" role="group" aria-label="Combat log filter">
+            <button type="button" class="pill active" data-logcat="all">All</button>
+            <button type="button" class="pill" data-logcat="boss">Boss</button>
+            <button type="button" class="pill" data-logcat="deaths">Deaths</button>
+            <button type="button" class="pill" data-logcat="dmg">Dmg</button>
+            <button type="button" class="pill" data-logcat="heal">Heal</button>
+            <label class="sel-only-chk"><input type="checkbox" id="log-selected-only"> Selected</label>
+          </div>
+          <div class="combat-log scroller" id="combat-log"></div>
+        </div>
+
+        <!-- Deaths Tab -->
+        <div class="tab-pane" id="pane-deaths" role="tabpanel" hidden>
+          <div class="deaths-list scroller" id="deaths-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Re-open Tab -->
+    <button type="button" class="reopen-tab right" id="reopen-right" hidden title="Show timers and meters">◀ Data</button>
+
+    <!-- Synced YouTube Player Dock (floating, toggleable) -->
+    <section class="yt-dock" id="yt-dock" hidden aria-label="Synced YouTube POV video">
+      <div class="panel-head yt-head">
+        <h2>YouTube POV · Arleo Oo</h2>
+        <div class="yt-head-actions">
+          <a id="yt-ext-link" href="https://www.youtube.com/watch?v=oz-zM1LpyiI" target="_blank" rel="noopener noreferrer" class="yt-link">Open ↗</a>
+          <button type="button" class="collapse-btn" id="yt-close-btn" aria-label="Close video panel">×</button>
+        </div>
+      </div>
+      <div class="yt-frame-wrap">
+        <div id="yt-player"></div>
+      </div>
+      <div class="yt-sync-bar">
+        <span class="yt-offset-label">Sync offset: <strong id="yt-offset-val">2:37:22</strong></span>
+        <div class="yt-nudge-group">
+          <button type="button" class="nudge-btn" data-nudge="-10">-10s</button>
+          <button type="button" class="nudge-btn" data-nudge="-1">-1s</button>
+          <button type="button" class="nudge-btn" data-nudge="1">+1s</button>
+          <button type="button" class="nudge-btn" data-nudge="10">+10s</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM TIMELINE SCRUBBER -->
+    <footer class="hud-bottom">
+      <div class="playback-controls">
+        <button type="button" id="step-back-btn" class="pb-btn" title="Back 5 seconds (Left Arrow)" aria-label="Back 5 seconds">−5s</button>
+        <button type="button" id="play-btn" class="pb-btn primary" title="Play or pause (Space)" aria-label="Play">▶</button>
+        <button type="button" id="step-fwd-btn" class="pb-btn" title="Forward 5 seconds (Right Arrow)" aria-label="Forward 5 seconds">+5s</button>
+        <div class="time-readout" aria-live="off">
+          <span id="time-now">00:00.0</span>
+          <span class="muted">/</span>
+          <span class="muted" id="time-total">06:04.8</span>
+        </div>
+      </div>
+
+      <div class="timeline-wrap">
+        <div class="timeline-phases" aria-hidden="true">
+          <div class="tp-seg p1" id="tp-p1"><span>P1</span></div>
+          <div class="tp-seg p2" id="tp-p2"><span>P2</span></div>
+          <div class="tp-seg p3" id="tp-p3"><span>P3</span></div>
+        </div>
+        <div class="timeline-markers" id="timeline-markers"></div>
+        <input
+          type="range"
+          id="timeline-slider"
+          class="timeline-slider"
+          min="0"
+          max="364.84"
+          step="0.05"
+          value="0"
+          aria-label="Fight timeline scrubber"
+          aria-valuetext="00:00.0 of 06:04.8"
+        >
+      </div>
+
+      <div class="speed-controls" role="group" aria-label="Playback speed">
+        <button type="button" class="spd-btn" data-speed="0.25">0.25×</button>
+        <button type="button" class="spd-btn" data-speed="0.5">0.5×</button>
+        <button type="button" class="spd-btn active" data-speed="1">1×</button>
+        <button type="button" class="spd-btn" data-speed="2">2×</button>
+        <button type="button" class="spd-btn" data-speed="4">4×</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Native Modal Dialog for Death Recap -->
+  <dialog id="death-dialog" class="death-dialog" closedby="any" aria-labelledby="death-dialog-title">
+    <div class="dialog-head">
+      <div>
+        <h1 id="death-dialog-title" class="dialog-title">Death Recap</h1>
+        <p id="death-dialog-sub" class="dialog-sub"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="pb-btn primary" id="death-jump-btn">Jump to −5s</button>
+        <form method="dialog">
+          <button type="submit" class="pb-btn" autofocus aria-label="Close death recap">Close</button>
+        </form>
+      </div>
+    </div>
+    <div class="recap-table-wrap scroller">
+      <table class="recap-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Source</th>
+            <th>Ability</th>
+            <th class="num">Amount</th>
+            <th class="num">HP After</th>
+          </tr>
+        </thead>
+        <tbody id="death-recap-body"></tbody>
+      </table>
+    </div>
+  </dialog>
+
+  <!-- Three.js 0.147 UMD + OrbitControls (works over both file:// and https://) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="replay-data.js"></script>
+  <script src="scene.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

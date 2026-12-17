@@ -1,0 +1,1721 @@
+/* scene.js: Stylised low-poly Three.js arena, models, telegraphs, VFX, and 2D screen overlay */
+(function () {
+  'use strict';
+
+  const CLASS_COLORS = {
+    Warrior: 0xc69b6d,
+    Paladin: 0xf48cba,
+    Hunter: 0xaad372,
+    Rogue: 0xfff468,
+    Priest: 0xffffff,
+    Shaman: 0x0070dd,
+    Mage: 0x3fc7eb,
+    Warlock: 0x8788ee,
+    Druid: 0xff7c0a,
+    Boss: 0xef4444,
+  };
+
+  const CLASS_HEX = {
+    Warrior: '#c69b6d',
+    Paladin: '#f48cba',
+    Hunter: '#aad372',
+    Rogue: '#fff468',
+    Priest: '#e8eef5',
+    Shaman: '#2693ff',
+    Mage: '#3fc7eb',
+    Warlock: '#9b9cff',
+    Druid: '#ff7c0a',
+    Boss: '#ef4444',
+  };
+
+  const AURA_HEX = {
+    "Ruination": '#ff924c',
+    "Rupture": '#ff595e',
+    "Rain of Arrows": '#64dfdf',
+    "Storm Leap": '#4cc9f0',
+    "Elune's Grace": '#cbd5e1',
+    "Lightning Aura": '#38bdf8',
+  };
+
+  window.WOW_COLORS = { CLASS_COLORS, CLASS_HEX, AURA_HEX };
+
+  function makeGroundTexture() {
+    const size = 1024;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+
+    // Rich twilight Hyjal mossy forest floor
+    const bg = ctx.createRadialGradient(size / 2, size / 2, 60, size / 2, size / 2, size * 0.56);
+    bg.addColorStop(0, '#2b332c');
+    bg.addColorStop(0.38, '#232e27');
+    bg.addColorStop(0.7, '#1a2521');
+    bg.addColorStop(1, '#11191a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+
+    // Worn sandy-tan hilltop clearing (Verdant Labyrinth plateau)
+    const dirt = ctx.createRadialGradient(size * 0.5, size * 0.5, 24, size * 0.5, size * 0.5, size * 0.36);
+    dirt.addColorStop(0, 'rgba(138, 121, 93, 0.72)');
+    dirt.addColorStop(0.55, 'rgba(104, 92, 71, 0.45)');
+    dirt.addColorStop(1, 'rgba(40, 42, 34, 0)');
+    ctx.fillStyle = dirt;
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle organic grain / moss speckles (seeded deterministic PRNG)
+    let seed = 1337;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 4200; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const r = 1 + rand() * 3.8;
+      const tone = rand();
+      if (tone < 0.45) ctx.fillStyle = 'rgba(20, 34, 28, 0.28)';
+      else if (tone < 0.8) ctx.fillStyle = 'rgba(66, 86, 62, 0.2)';
+      else ctx.fillStyle = 'rgba(116, 98, 72, 0.16)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Ancient Night Elf faint moonstone circle in the centre
+    ctx.save();
+    ctx.translate(size / 2, size / 2);
+    ctx.strokeStyle = 'rgba(165, 200, 195, 0.11)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 130, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 146, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 8 radial stone lines
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 116, Math.sin(a) * 116);
+      ctx.lineTo(Math.cos(a) * 158, Math.sin(a) * 158);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeSkyDome() {
+    const c = document.createElement('canvas');
+    c.width = 32;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0.0, '#070b14');
+    g.addColorStop(0.35, '#0f1b2e');
+    g.addColorStop(0.62, '#1b2e42');
+    g.addColorStop(0.78, '#243b4a');
+    g.addColorStop(1.0, '#131e24');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 32, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return new THREE.Mesh(
+      new THREE.SphereGeometry(280, 20, 16),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, fog: false })
+    );
+  }
+
+  function buildPineTree(scale, rand) {
+    const g = new THREE.Group();
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.95, flatShading: true });
+    const leafColors = [0x1c3d32, 0x224a3b, 0x18352c, 0x264e40];
+    const leafMat = new THREE.MeshStandardMaterial({
+      color: leafColors[Math.floor(rand() * leafColors.length)],
+      roughness: 0.88,
+      flatShading: true,
+    });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 2.8, 5), trunkMat);
+    trunk.position.y = 1.4;
+    trunk.castShadow = true;
+    g.add(trunk);
+
+    const tiers = [
+      { r: 2.6, h: 4.2, y: 4.0 },
+      { r: 2.0, h: 3.6, y: 6.2 },
+      { r: 1.3, h: 3.0, y: 8.1 },
+    ];
+    for (const t of tiers) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 6), leafMat);
+      cone.position.y = t.y;
+      cone.rotation.y = rand() * Math.PI;
+      cone.castShadow = true;
+      g.add(cone);
+    }
+    g.scale.setScalar(scale);
+    return g;
+  }
+
+  function buildStonePillar(broken, scale) {
+    const g = new THREE.Group();
+    const stone = new THREE.MeshStandardMaterial({ color: 0x5c6770, roughness: 0.9, flatShading: true });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.35, 0.8, 6), stone);
+    base.position.y = 0.4;
+    base.receiveShadow = true;
+    g.add(base);
+    const h = broken ? 3.2 : 6.4;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.85, h, 6), stone);
+    shaft.position.y = 0.8 + h / 2;
+    shaft.castShadow = true;
+    g.add(shaft);
+    if (!broken) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.8, 0.7, 6), stone);
+      cap.position.y = 0.8 + h + 0.35;
+      g.add(cap);
+      // Glowing faint moon-rune ring
+      const rune = new THREE.Mesh(
+        new THREE.TorusGeometry(0.78, 0.06, 6, 12),
+        new THREE.MeshBasicMaterial({ color: 0x64dfdf })
+      );
+      rune.rotation.x = Math.PI / 2;
+      rune.position.y = 4.2;
+      g.add(rune);
+    }
+    g.scale.setScalar(scale);
+    return g;
+  }
+
+  function buildBarricade() {
+    const g = new THREE.Group();
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a402a, roughness: 0.92, flatShading: true });
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.35, 0.35), wood);
+    rail.position.y = 1.1;
+    rail.castShadow = true;
+    g.add(rail);
+    for (let i = -2; i <= 2; i++) {
+      const stake = new THREE.Mesh(new THREE.ConeGeometry(0.22, 2.7, 5), wood);
+      stake.position.set(i * 1.15, 1.25, 0);
+      stake.rotation.x = 0.28;
+      stake.castShadow = true;
+      g.add(stake);
+    }
+    return g;
+  }
+
+  function buildBrazier(x, z) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    const iron = new THREE.MeshStandardMaterial({ color: 0x2d323a, metalness: 0.5, roughness: 0.6, flatShading: true });
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.8, 1.4, 6), iron);
+    stand.position.y = 0.7;
+    g.add(stand);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.45, 0.6, 6), iron);
+    bowl.position.y = 1.5;
+    g.add(bowl);
+    const flame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.65, 1.4, 5),
+      new THREE.MeshBasicMaterial({ color: 0xffa94d })
+    );
+    flame.position.y = 2.3;
+    g.add(flame);
+    const light = new THREE.PointLight(0xff922b, 2.2, 28, 1.8);
+    light.position.y = 3.2;
+    g.add(light);
+    return { group: g, flame, light };
+  }
+
+  function buildNordrassil() {
+    // Distant iconic towering World Tree silhouette behind the clearing
+    const g = new THREE.Group();
+    const bark = new THREE.MeshStandardMaterial({ color: 0x2a211c, roughness: 0.96, flatShading: true });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(10, 22, 72, 8), bark);
+    trunk.position.y = 36;
+    g.add(trunk);
+
+    const canopyMat = new THREE.MeshStandardMaterial({
+      color: 0x16423c,
+      emissive: 0x0a2e2c,
+      emissiveIntensity: 0.65,
+      roughness: 0.85,
+      flatShading: true,
+    });
+    const blobs = [
+      [0, 74, 0, 34],
+      [-24, 66, 8, 22],
+      [25, 68, 6, 24],
+      [0, 62, 22, 20],
+      [-12, 84, -8, 20],
+      [14, 82, -10, 19],
+    ];
+    for (const [bx, by, bz, r] of blobs) {
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), canopyMat);
+      m.position.set(bx, by, bz);
+      g.add(m);
+    }
+    g.position.set(0, -2, -138);
+    return g;
+  }
+
+  function buildPlayerModel(actor) {
+    const root = new THREE.Group();
+    const col = CLASS_COLORS[actor.cls] || 0xcccccc;
+    const bodyGroup = new THREE.Group();
+    root.add(bodyGroup);
+
+    // Base disc
+    const discCol = actor.role === 'tank' ? 0xfbbf24 : actor.role === 'healer' ? 0x34d399 : col;
+    const disc = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 0.92, 18),
+      new THREE.MeshBasicMaterial({ color: discCol, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
+    );
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.04;
+    root.add(disc);
+
+    // Selection halo
+    const selRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.05, 1.32, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+    );
+    selRing.rotation.x = -Math.PI / 2;
+    selRing.position.y = 0.06;
+    selRing.visible = false;
+    root.add(selRing);
+
+    const armorMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.25, flatShading: true });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.75, flatShading: true });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xd8c3a5, roughness: 0.8, flatShading: true });
+
+    const isRobe = actor.cls === 'Priest' || actor.cls === 'Mage' || actor.cls === 'Warlock';
+    const isTank = actor.role === 'tank';
+    const scale = isTank ? 1.15 : 1.0;
+
+    // Legs / robe
+    if (isRobe) {
+      const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.62, 1.3, 6), armorMat);
+      robe.position.y = 0.68;
+      robe.castShadow = true;
+      bodyGroup.add(robe);
+    } else {
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.95, 6), darkMat);
+      legs.position.y = 0.5;
+      legs.castShadow = true;
+      bodyGroup.add(legs);
+    }
+
+    // Torso
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(isTank ? 0.52 : 0.44, 0.36, 0.95, 6), armorMat);
+    torso.position.y = isRobe ? 1.65 : 1.38;
+    torso.castShadow = true;
+    bodyGroup.add(torso);
+
+    // Shoulder pauldrons
+    const pSize = isTank ? 0.3 : 0.22;
+    for (const side of [-1, 1]) {
+      const pauldron = new THREE.Mesh(new THREE.OctahedronGeometry(pSize, 0), armorMat);
+      pauldron.position.set(side * (isTank ? 0.58 : 0.48), isRobe ? 2.0 : 1.78, 0);
+      pauldron.castShadow = true;
+      bodyGroup.add(pauldron);
+    }
+
+    // Head
+    const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 0), skinMat);
+    head.position.y = isRobe ? 2.42 : 2.18;
+    head.castShadow = true;
+    bodyGroup.add(head);
+
+    // Role weapon silhouettes
+    if (isTank) {
+      const shield = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 1.0, 0.72),
+        new THREE.MeshStandardMaterial({ color: 0xd4af5a, metalness: 0.6, roughness: 0.35, flatShading: true })
+      );
+      shield.position.set(-0.62, 1.35, 0.35);
+      shield.castShadow = true;
+      bodyGroup.add(shield);
+      const sword = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.15, 0.14), new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.7, roughness: 0.3 }));
+      sword.position.set(0.58, 1.55, 0.42);
+      sword.rotation.x = 0.6;
+      bodyGroup.add(sword);
+    } else if (actor.role === 'healer' || actor.cls === 'Mage' || actor.cls === 'Warlock' || actor.cls === 'Shaman' || actor.cls === 'Priest') {
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.3, 5), new THREE.MeshStandardMaterial({ color: 0x7c5832 }));
+      staff.position.set(0.52, 1.3, 0.25);
+      bodyGroup.add(staff);
+      const orb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16, 0),
+        new THREE.MeshBasicMaterial({ color: actor.role === 'healer' ? 0x34d399 : col })
+      );
+      orb.position.set(0.52, 2.52, 0.25);
+      bodyGroup.add(orb);
+    } else if (actor.cls === 'Hunter') {
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.05, 5, 10, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8b5e34 }));
+      bow.position.set(0.35, 1.45, 0.45);
+      bow.rotation.y = Math.PI / 2;
+      bow.rotation.z = -Math.PI / 2;
+      bodyGroup.add(bow);
+    } else {
+      // Melee DPS
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.05, 0.12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.65, roughness: 0.3 }));
+      blade.position.set(0.52, 1.45, 0.38);
+      blade.rotation.x = 0.7;
+      bodyGroup.add(blade);
+    }
+
+    bodyGroup.scale.setScalar(scale);
+
+    // Aura ring (for Ruination, Rupture, Rain of Arrows, Storm Leap debuffs)
+    const auraRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.18, 1.5, 22),
+      new THREE.MeshBasicMaterial({ color: 0xff924c, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    auraRing.rotation.x = -Math.PI / 2;
+    auraRing.position.y = 0.08;
+    auraRing.visible = false;
+    root.add(auraRing);
+
+    // Invisible generous hit cylinder for easy clicking
+    const hit = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.3, 1.3, 3.2, 8),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hit.position.y = 1.6;
+    hit.userData.actorId = actor.id;
+    root.add(hit);
+
+    return { root, bodyGroup, disc, selRing, auraRing, hit, scale, lastX: 0, lastZ: 0, walkPhase: 0 };
+  }
+
+  function buildBossModel(actor) {
+    const root = new THREE.Group();
+    const isStorm = actor.id === 96;
+    const bodyGroup = new THREE.Group();
+    root.add(bodyGroup);
+
+    if (isStorm) {
+      // Stormwraith: iridescent blue-teal and purple-violet feathered hippogryph with outstretched flapping wings
+      const tealMat = new THREE.MeshStandardMaterial({ color: 0x1e6b8a, metalness: 0.35, roughness: 0.42, flatShading: true });
+      const violetMat = new THREE.MeshStandardMaterial({ color: 0x5b3a82, metalness: 0.25, roughness: 0.48, flatShading: true });
+      const tipMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xe2c275, metalness: 0.55, roughness: 0.35, flatShading: true });
+
+      // Sleek feathered body oriented along +Z
+      const torso = new THREE.Mesh(new THREE.OctahedronGeometry(1.75, 0), violetMat);
+      torso.scale.set(1.05, 0.95, 1.85);
+      torso.position.set(0, 3.8, 0);
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const chest = new THREE.Mesh(new THREE.OctahedronGeometry(1.35, 0), tealMat);
+      chest.scale.set(1.0, 1.05, 0.95);
+      chest.position.set(0, 4.1, 1.65);
+      bodyGroup.add(chest);
+
+      // Long feathered tail pointing -Z
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.6, 5), tealMat);
+      tail.rotation.x = -Math.PI / 2 - 0.18;
+      tail.position.set(0, 3.4, -3.5);
+      bodyGroup.add(tail);
+
+      // Neck & horned bird-of-prey head
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 1.9, 6), tealMat);
+      neck.position.set(0, 5.2, 2.3);
+      neck.rotation.x = 0.38;
+      bodyGroup.add(neck);
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.82, 0), violetMat);
+      head.position.set(0, 6.2, 2.85);
+      bodyGroup.add(head);
+
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.15, 4), goldMat);
+      beak.rotation.x = Math.PI / 2 + 0.15;
+      beak.position.set(0, 6.05, 3.85);
+      bodyGroup.add(beak);
+
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.2, 0.32), glowMat);
+      eyes.position.set(0, 6.32, 3.35);
+      bodyGroup.add(eyes);
+
+      // Antlers / horns
+      for (const s of [-1, 1]) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.65, 4), goldMat);
+        horn.position.set(s * 0.55, 7.2, 2.55);
+        horn.rotation.z = -s * 0.52;
+        horn.rotation.x = -0.35;
+        bodyGroup.add(horn);
+      }
+
+      // Huge outstretched flapping wings (pivoted at shoulders)
+      const leftWing = new THREE.Group();
+      leftWing.position.set(-1.35, 4.4, 0.4);
+      const rightWing = new THREE.Group();
+      rightWing.position.set(1.35, 4.4, 0.4);
+
+      for (const [wg, s] of [[leftWing, -1], [rightWing, 1]]) {
+        const inner = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 2.2), violetMat);
+        inner.position.set(s * 1.7, 0.25, -0.2);
+        inner.rotation.y = -s * 0.15;
+        inner.castShadow = true;
+        wg.add(inner);
+
+        const outer = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.8, 4), tealMat);
+        outer.scale.set(0.22, 1.0, 1.1);
+        outer.rotation.z = -s * (Math.PI / 2);
+        outer.rotation.y = s * 0.2;
+        outer.position.set(s * 4.5, 0.45, -0.65);
+        outer.castShadow = true;
+        wg.add(outer);
+
+        const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), tipMat);
+        tip.scale.set(2.1, 0.28, 0.7);
+        tip.position.set(s * 5.8, 0.55, -0.95);
+        wg.add(tip);
+      }
+      bodyGroup.add(leftWing, rightWing);
+      bodyGroup.userData.leftWing = leftWing;
+      bodyGroup.userData.rightWing = rightWing;
+
+      // Orbiting storm lightning shards
+      const shards = new THREE.Group();
+      shards.position.y = 4.2;
+      for (let i = 0; i < 4; i++) {
+        const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), glowMat);
+        const a = (i * Math.PI) / 2;
+        sh.position.set(Math.cos(a) * 3.2, (i % 2 === 0 ? 0.6 : -0.4), Math.sin(a) * 3.2);
+        shards.add(sh);
+      }
+      bodyGroup.add(shards);
+      bodyGroup.userData.shards = shards;
+    } else {
+      // Sylvestris Dusksong: regal tall Night Elf moon/dark archer with glowing silver crescent bow
+      const cloakMat = new THREE.MeshStandardMaterial({ color: 0x3b235a, roughness: 0.65, flatShading: true });
+      const silverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.3, flatShading: true });
+      const accentMat = new THREE.MeshBasicMaterial({ color: 0xc77dff });
+
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.85, 3.2, 7), cloakMat);
+      skirt.position.y = 1.6;
+      skirt.castShadow = true;
+      bodyGroup.add(skirt);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.88, 2.2, 6), cloakMat);
+      torso.position.y = 4.1;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const chestplate = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), silverMat);
+      chestplate.scale.set(1.1, 1.0, 0.5);
+      chestplate.position.set(0, 4.3, 0.65);
+      bodyGroup.add(chestplate);
+
+      for (const s of [-1, 1]) {
+        const pauldron = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.35, 5), silverMat);
+        pauldron.position.set(s * 1.45, 5.1, 0);
+        pauldron.rotation.z = -s * 0.7;
+        bodyGroup.add(pauldron);
+      }
+
+      const hood = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.75, 6), cloakMat);
+      hood.position.y = 6.0;
+      hood.castShadow = true;
+      bodyGroup.add(hood);
+
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.18, 0.25), accentMat);
+      eyes.position.set(0, 5.75, 0.65);
+      bodyGroup.add(eyes);
+
+      // Ornate crescent silver bow held forward
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.12, 6, 16, Math.PI * 1.15), silverMat);
+      bow.position.set(0.9, 4.0, 1.55);
+      bow.rotation.y = Math.PI / 2;
+      bow.rotation.z = -Math.PI * 0.57;
+      bodyGroup.add(bow);
+
+      // Floating crescent crest overhead
+      const crest = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.09, 6, 16, Math.PI * 1.3), accentMat);
+      crest.position.set(0, 7.6, 0);
+      crest.rotation.z = Math.PI * 0.85;
+      bodyGroup.add(crest);
+    }
+
+    // Tactical indicators: Melee hitbox ring (4.5 yd) + 90-deg facing/cleave cone
+    const tacticGroup = new THREE.Group();
+    root.add(tacticGroup);
+
+    const accentCol = isStorm ? 0x4cc9f0 : 0xc77dff;
+    const hitbox = new THREE.Mesh(
+      new THREE.RingGeometry(4.1, 4.5, 42),
+      new THREE.MeshBasicMaterial({ color: accentCol, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
+    );
+    hitbox.rotation.x = -Math.PI / 2;
+    hitbox.position.y = 0.07;
+    tacticGroup.add(hitbox);
+
+    // Facing / cleave cone (aligned with local +Z)
+    const coneGeom = new THREE.CircleGeometry(7.2, 20, -Math.PI / 4, Math.PI / 2);
+    coneGeom.rotateX(-Math.PI / 2);
+    // CircleGeometry starts at +X; rotate Y so centre of wedge points along +Z
+    coneGeom.rotateY(-Math.PI / 2);
+    const cleaveCone = new THREE.Mesh(
+      coneGeom,
+      new THREE.MeshBasicMaterial({ color: 0xff595e, side: THREE.DoubleSide, transparent: true, opacity: 0.16, depthWrite: false })
+    );
+    cleaveCone.position.y = 0.09;
+    tacticGroup.add(cleaveCone);
+
+    // Forward arrow pointer on hitbox ring
+    const arrow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.75, 1.5, 4),
+      new THREE.MeshBasicMaterial({ color: 0xff595e, transparent: true, opacity: 0.85 })
+    );
+    arrow.rotation.x = Math.PI / 2;
+    arrow.position.set(0, 0.15, 5.1);
+    tacticGroup.add(arrow);
+
+    // Elune's Grace shimmer shield sphere
+    const shieldDome = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(4.8, 2),
+      new THREE.MeshBasicMaterial({
+        color: 0xe2e8f0,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+      })
+    );
+    shieldDome.position.y = 3.8;
+    shieldDome.visible = false;
+    root.add(shieldDome);
+
+    // Lightning Aura halo ring (Stormwraith P3)
+    const auraHalo = new THREE.Mesh(
+      new THREE.RingGeometry(5.2, 5.8, 48),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false })
+    );
+    auraHalo.rotation.x = -Math.PI / 2;
+    auraHalo.position.y = 0.12;
+    auraHalo.visible = false;
+    root.add(auraHalo);
+
+    // Selection halo
+    const selRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.7, 5.1, 42),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    selRing.rotation.x = -Math.PI / 2;
+    selRing.position.y = 0.08;
+    selRing.visible = false;
+    root.add(selRing);
+
+    const hit = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2, 3.2, 8.2, 10),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hit.position.y = 4.1;
+    hit.userData.actorId = actor.id;
+    root.add(hit);
+
+    return { root, bodyGroup, tacticGroup, shieldDome, auraHalo, selRing, hit, isStorm };
+  }
+
+  class ReplayScene {
+    constructor(canvas, overlayCanvas, data, onSelectActor) {
+      this.canvas = canvas;
+      this.overlay = overlayCanvas;
+      this.ctx2d = overlayCanvas.getContext('2d');
+      this.data = data;
+      this.onSelectActor = onSelectActor;
+
+      this.opts = {
+        nameplates: true,
+        skillTags: true,
+        fct: true,
+        telegraphs: true,
+        hitboxes: true,
+        aggro: true,
+        allTargets: true,
+        grid: true,
+        rangeRingYd: 10,
+      };
+
+      this.selectedId = 2;
+      this.followId = null;
+      this.cameraMode = 'overview';
+      this.keys = new Set();
+      this.fcts = []; // active floating combat text items
+      this.lastClock = performance.now();
+      this.elapsedAnim = 0;
+
+      this._initThree();
+      this._buildEnvironment();
+      this._buildActors();
+      this._buildHelpersAndPools();
+      this._bindEvents();
+      this.resize();
+      this.setCameraPreset('overview');
+    }
+
+    _initThree() {
+      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.outputEncoding = THREE.sRGBEncoding;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.12;
+
+      this.scene = new THREE.Scene();
+      this.scene.fog = new THREE.FogExp2(0x111a24, 0.0052);
+
+      this.camera = new THREE.PerspectiveCamera(42, 1, 0.5, 450);
+      this.controls = new THREE.OrbitControls(this.camera, this.canvas);
+      this.controls.enableDamping = true;
+      this.controls.dampingFactor = 0.08;
+      this.controls.maxPolarAngle = Math.PI * 0.465;
+      this.controls.minPolarAngle = 0.14;
+      this.controls.minDistance = 12;
+      this.controls.maxDistance = 145;
+      this.controls.screenSpacePanning = false;
+
+      // Twilight Mount Hyjal lighting
+      const hemi = new THREE.HemisphereLight(0x8ecae6, 0x263329, 0.72);
+      this.scene.add(hemi);
+
+      const key = new THREE.DirectionalLight(0xffe8c2, 1.35);
+      key.position.set(38, 68, 42);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.camera.near = 10;
+      key.shadow.camera.far = 190;
+      const d = 62;
+      key.shadow.camera.left = -d;
+      key.shadow.camera.right = d;
+      key.shadow.camera.top = d;
+      key.shadow.camera.bottom = -d;
+      key.shadow.bias = -0.0005;
+      this.scene.add(key);
+
+      const rim = new THREE.DirectionalLight(0x64dfdf, 0.45);
+      rim.position.set(-45, 32, -55);
+      this.scene.add(rim);
+
+      this.raycaster = new THREE.Raycaster();
+      this.pointer = new THREE.Vector2();
+      this._projVec = new THREE.Vector3();
+    }
+
+    _buildEnvironment() {
+      this.scene.add(makeSkyDome());
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(190, 190),
+        new THREE.MeshStandardMaterial({ map: makeGroundTexture(), roughness: 0.94, metalness: 0.02 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      this.scene.add(ground);
+
+      // Toggleable tactical yard grid & concentric distance rings (10, 20, 30, 40 yd)
+      this.gridGroup = new THREE.Group();
+      const grid = new THREE.GridHelper(100, 20, 0x5c736b, 0x2d3c39);
+      grid.position.y = 0.02;
+      grid.material.transparent = true;
+      grid.material.opacity = 0.28;
+      this.gridGroup.add(grid);
+
+      for (const r of [10, 20, 30, 40]) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(r - 0.1, r + 0.1, 72),
+          new THREE.MeshBasicMaterial({ color: 0x9fb8b0, side: THREE.DoubleSide, transparent: true, opacity: r === 40 ? 0.34 : 0.18 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.025;
+        this.gridGroup.add(ring);
+      }
+      this.scene.add(this.gridGroup);
+
+      // Distant World Tree Nordrassil + circular Night Elf stone gazebo at the far plateau edge
+      this.scene.add(buildNordrassil());
+      const gazebo = new THREE.Group();
+      const gzStone = new THREE.MeshStandardMaterial({ color: 0x7a858d, roughness: 0.85, flatShading: true });
+      const gzFloor = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 13.0, 1.4, 12), gzStone);
+      gzFloor.position.y = 0.7;
+      gzFloor.receiveShadow = true;
+      gazebo.add(gzFloor);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 9.5, 6), gzStone);
+        col.position.set(Math.cos(a) * 9.5, 6.1, Math.sin(a) * 9.5);
+        col.castShadow = true;
+        gazebo.add(col);
+      }
+      const gzRoof = new THREE.Mesh(
+        new THREE.ConeGeometry(13.2, 5.2, 12),
+        new THREE.MeshStandardMaterial({ color: 0x3b4d54, roughness: 0.8, flatShading: true })
+      );
+      gzRoof.position.y = 13.4;
+      gazebo.add(gzRoof);
+      // Pale silver-white draped canopy over the gazebo roof
+      const gzLeaf = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(6.8, 1),
+        new THREE.MeshStandardMaterial({ color: 0xa8b8c0, roughness: 0.9, flatShading: true })
+      );
+      gzLeaf.scale.set(1.9, 0.45, 1.8);
+      gzLeaf.position.y = 15.0;
+      gazebo.add(gzLeaf);
+      gazebo.position.set(0, 0, -58);
+      this.scene.add(gazebo);
+
+      // Perimeter Hyjal pine trees, stone pillars, barricades, boulders (outside combat radius ~45 yd)
+      let seed = 4242;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      for (let i = 0; i < 44; i++) {
+        const angle = (i / 44) * Math.PI * 2 + (rand() - 0.5) * 0.12;
+        const dist = 50 + rand() * 34;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+        // Leave a slight opening toward camera south so default view isn't blocked
+        if (z > 48 && Math.abs(x) < 26) continue;
+        const tree = buildPineTree(0.95 + rand() * 1.15, rand);
+        tree.position.set(x, 0, z);
+        this.scene.add(tree);
+      }
+
+      // Cracked Night Elf pillars framing the arena
+      const pillarCoords = [
+        [-38, -42, false, 1.3],
+        [38, -42, false, 1.3],
+        [-47, -14, true, 1.1],
+        [47, -14, true, 1.15],
+        [-44, 24, false, 1.1],
+        [44, 24, true, 1.05],
+        [-22, -48, true, 1.2],
+        [22, -48, false, 1.2],
+      ];
+      for (const [px, pz, broken, sc] of pillarCoords) {
+        const pil = buildStonePillar(broken, sc);
+        pil.position.set(px, 0, pz);
+        this.scene.add(pil);
+      }
+
+      // Wooden spiked barricades (Hyjal base flavour)
+      const barCoords = [
+        [-28, 44, 0.25],
+        [28, 44, -0.25],
+        [-48, 4, Math.PI / 2],
+        [48, 4, -Math.PI / 2],
+      ];
+      for (const [bx, bz, ry] of barCoords) {
+        const b = buildBarricade();
+        b.position.set(bx, 0, bz);
+        b.rotation.y = ry;
+        this.scene.add(b);
+      }
+
+      // Low-poly perimeter boulders
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x3b444b, roughness: 0.92, flatShading: true });
+      for (let i = 0; i < 20; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = 47 + rand() * 24;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 + rand() * 2.4, 0), rockMat);
+        rock.position.set(Math.cos(a) * r, 0.7, Math.sin(a) * r);
+        rock.scale.set(1.2, 0.65, 1.0);
+        rock.rotation.set(rand(), rand(), rand());
+        this.scene.add(rock);
+      }
+
+      // Warm flickering braziers
+      this.braziers = [
+        buildBrazier(-35, -39),
+        buildBrazier(35, -39),
+        buildBrazier(-42, 22),
+        buildBrazier(42, 22),
+      ];
+      for (const br of this.braziers) this.scene.add(br.group);
+
+      // Subtle drifting emerald-cyan Hyjal wisps
+      const wispCount = 90;
+      const wPos = new Float32Array(wispCount * 3);
+      this.wispBase = [];
+      for (let i = 0; i < wispCount; i++) {
+        const x = (rand() - 0.5) * 130;
+        const y = 2 + rand() * 22;
+        const z = (rand() - 0.5) * 130;
+        wPos[i * 3] = x; wPos[i * 3 + 1] = y; wPos[i * 3 + 2] = z;
+        this.wispBase.push([x, y, z, rand() * Math.PI * 2]);
+      }
+      const wGeom = new THREE.BufferGeometry();
+      wGeom.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
+      this.wisps = new THREE.Points(
+        wGeom,
+        new THREE.PointsMaterial({ color: 0x99f6e4, size: 0.75, transparent: true, opacity: 0.55, depthWrite: false })
+      );
+      this.scene.add(this.wisps);
+    }
+
+    _buildActors() {
+      this.actorMeshes = new Map();
+      this.hitTargets = [];
+      for (const a of this.data.actors) {
+        const m = a.isBoss ? buildBossModel(a) : buildPlayerModel(a);
+        this.scene.add(m.root);
+        this.actorMeshes.set(a.id, m);
+        this.hitTargets.push(m.hit);
+      }
+    }
+
+    _buildHelpersAndPools() {
+      // Selected player range-check ring
+      this.rangeRing = new THREE.Mesh(
+        new THREE.RingGeometry(9.82, 10.0, 64),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false })
+      );
+      this.rangeRing.rotation.x = -Math.PI / 2;
+      this.rangeRing.position.y = 0.05;
+      this.rangeRing.visible = false;
+      this.scene.add(this.rangeRing);
+
+      // Shared cylinder geometry & helper for true thick 3D target lines (WebGL ignores Line linewidth > 1px)
+      this._beamGeom = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
+      this._vUp = new THREE.Vector3(0, 1, 0);
+      this._vA = new THREE.Vector3();
+      this._vB = new THREE.Vector3();
+      this._vDir = new THREE.Vector3();
+      const makeBeam = (col, opacity, depthWrite = false) => {
+        const m = new THREE.Mesh(
+          this._beamGeom,
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity, depthWrite, side: THREE.DoubleSide })
+        );
+        m.frustumCulled = false;
+        m.visible = false;
+        this.scene.add(m);
+        return m;
+      };
+
+      // Boss target/aggro beams + target marker pins at victim's feet (red = hostile target)
+      this.aggroLines = {};
+      this.bossTargetPins = {};
+      for (const bid of [96, 97]) {
+        const col = 0xff4d4d;
+        this.aggroLines[bid] = makeBeam(col, 0.88);
+
+        const pin = new THREE.Mesh(
+          new THREE.RingGeometry(1.45, 1.9, 20),
+          new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthWrite: false })
+        );
+        pin.rotation.x = -Math.PI / 2;
+        pin.position.y = 0.09;
+        pin.visible = false;
+        this.scene.add(pin);
+        this.bossTargetPins[bid] = pin;
+      }
+
+      // Per-player target beams (red = enemy, green = friendly)
+      this.playerTargetLines = new Map();
+      for (const a of this.data.actors) {
+        if (a.isBoss) continue;
+        this.playerTargetLines.set(a.id, makeBeam(0xef4444, 0.5));
+      }
+
+      // Bright thick highlight beam + target reticle for the currently selected actor
+      this.selTargetLine = makeBeam(0xff3b3b, 0.96);
+
+      this.selTargetRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.65, 2.1, 4),
+        new THREE.MeshBasicMaterial({ color: 0xff3b3b, side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthWrite: false })
+      );
+      this.selTargetRing.rotation.x = -Math.PI / 2;
+      this.selTargetRing.position.y = 0.13;
+      this.selTargetRing.visible = false;
+      this.scene.add(this.selTargetRing);
+
+      // Charged Shot charging telegraph beam (glowing cylinder/line)
+      this.chargedBeam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 1, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })
+      );
+      this.chargedBeam.visible = false;
+      this.scene.add(this.chargedBeam);
+
+      // Charged Shot ground line preview (pre-rotated flat on XZ plane so rotation.y aligns +Z)
+      const clGeom = new THREE.PlaneGeometry(1.1, 1);
+      clGeom.rotateX(-Math.PI / 2);
+      this.chargedLine = new THREE.Mesh(
+        clGeom,
+        new THREE.MeshBasicMaterial({ color: 0xff595e, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
+      );
+      this.chargedLine.visible = false;
+      this.scene.add(this.chargedLine);
+
+      // Storm Leap landing target ring
+      this.leapRing = new THREE.Mesh(
+        new THREE.RingGeometry(4.2, 5.2, 36),
+        new THREE.MeshBasicMaterial({ color: 0x4cc9f0, side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthWrite: false })
+      );
+      this.leapRing.rotation.x = -Math.PI / 2;
+      this.leapRing.position.y = 0.11;
+      this.leapRing.visible = false;
+      this.scene.add(this.leapRing);
+
+      // Dynamic VFX container (cleared and rebuilt cleanly each frame from active pooled meshes)
+      this.vfxGroup = new THREE.Group();
+      this.scene.add(this.vfxGroup);
+
+      // Pool of expanding ground discs (Rain of Arrows, Storm Leap slam, Ruination, Rupture)
+      this.ringPool = [];
+      for (let i = 0; i < 40; i++) {
+        const m = new THREE.Mesh(
+          new THREE.RingGeometry(0.72, 1.0, 28),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthWrite: false })
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.visible = false;
+        this.vfxGroup.add(m);
+        this.ringPool.push(m);
+      }
+
+      // Pool of filled translucent ground AoE circles
+      this.discPool = [];
+      for (let i = 0; i < 20; i++) {
+        const m = new THREE.Mesh(
+          new THREE.CircleGeometry(1.0, 28),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.visible = false;
+        this.vfxGroup.add(m);
+        this.discPool.push(m);
+      }
+
+      // Pool of projectile/beam lines (Shoot, player spells, heals, Ricochet chain segments)
+      this.linePool = [];
+      for (let i = 0; i < 90; i++) {
+        const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
+        m.frustumCulled = false;
+        m.visible = false;
+        this.vfxGroup.add(m);
+        this.linePool.push(m);
+      }
+
+      // Pool of small glowing projectile orbs
+      this.orbPool = [];
+      for (let i = 0; i < 50; i++) {
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 6, 6),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })
+        );
+        m.visible = false;
+        this.vfxGroup.add(m);
+        this.orbPool.push(m);
+      }
+
+      // Rebirth pillar of light
+      this.rezPillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.4, 2.2, 28, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+      );
+      this.rezPillar.visible = false;
+      this.vfxGroup.add(this.rezPillar);
+    }
+
+    _bindEvents() {
+      window.addEventListener('resize', () => this.resize());
+
+      let downX = 0, downY = 0;
+      this.canvas.addEventListener('pointerdown', (e) => {
+        downX = e.clientX;
+        downY = e.clientY;
+      });
+      this.canvas.addEventListener('pointerup', (e) => {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+        const rect = this.canvas.getBoundingClientRect();
+        this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        this.raycaster.setFromCamera(this.pointer, this.camera);
+        const hits = this.raycaster.intersectObjects(this.hitTargets, false);
+        if (hits.length > 0) {
+          const aid = hits[0].object.userData.actorId;
+          if (aid != null && this.onSelectActor) this.onSelectActor(aid);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+        this.keys.add(e.code);
+      });
+      window.addEventListener('keyup', (e) => {
+        this.keys.delete(e.code);
+      });
+    }
+
+    resize() {
+      const w = this.canvas.parentElement.clientWidth || window.innerWidth;
+      const h = this.canvas.parentElement.clientHeight || window.innerHeight;
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(w, h, false);
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.overlay.width = Math.floor(w * dpr);
+      this.overlay.height = Math.floor(h * dpr);
+      this.ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.viewW = w;
+      this.viewH = h;
+    }
+
+    setOption(key, val) {
+      this.opts[key] = val;
+      if (key === 'grid') this.gridGroup.visible = !!val;
+      if (key === 'rangeRingYd' && val > 0) {
+        const sc = val / 10;
+        this.rangeRing.scale.set(sc, sc, 1);
+      }
+    }
+
+    setSelected(id) {
+      this.selectedId = id;
+    }
+
+    setFollow(id) {
+      this.followId = id;
+      if (id != null) this.cameraMode = 'follow';
+    }
+
+    setCameraPreset(preset, state) {
+      if (preset === 'overview') {
+        this.followId = null;
+        this.cameraMode = 'overview';
+        this.camera.position.set(0, 62, 72);
+        this.controls.target.set(0, 0, 0);
+      } else if (preset === 'boss') {
+        this.followId = null;
+        this.cameraMode = 'boss';
+        if (state && state.actors) {
+          const s97 = state.actors.get(97);
+          const s96 = state.actors.get(96);
+          const tx = ((s97 ? s97.x : 0) + (s96 ? s96.x : 0)) / 2;
+          const tz = ((s97 ? s97.z : 0) + (s96 ? s96.z : 0)) / 2;
+          this.controls.target.set(tx, 2.5, tz);
+          this.camera.position.set(tx + 22, 26, tz + 30);
+        }
+      } else {
+        const aid = Number(preset);
+        this.selectedId = aid;
+        this.followId = aid;
+        this.cameraMode = 'follow';
+        if (state && state.actors && state.actors.has(aid)) {
+          const s = state.actors.get(aid);
+          this.controls.target.set(s.x, 1.5, s.z);
+          this.camera.position.set(s.x + 14, 18, s.z + 20);
+        }
+      }
+      this.controls.update();
+    }
+
+    spawnFCT(actorId, text, color, big) {
+      if (!this.opts.fct) return;
+      this.fcts.push({
+        actorId,
+        text,
+        color,
+        big: !!big,
+        born: this.elapsedAnim,
+        ox: (Math.random() - 0.5) * 26,
+      });
+      if (this.fcts.length > 48) this.fcts.shift();
+    }
+
+    clearFCT() {
+      this.fcts.length = 0;
+    }
+
+    _placeBeam(mesh, x0, y0, z0, x1, y1, z1, radius) {
+      this._vA.set(x0, y0, z0);
+      this._vB.set(x1, y1, z1);
+      this._vDir.subVectors(this._vB, this._vA);
+      const len = this._vDir.length();
+      if (len < 0.05) {
+        mesh.visible = false;
+        return;
+      }
+      mesh.visible = true;
+      mesh.position.addVectors(this._vA, this._vB).multiplyScalar(0.5);
+      mesh.scale.set(radius, len, radius);
+      mesh.quaternion.setFromUnitVectors(this._vUp, this._vDir.divideScalar(len));
+    }
+
+    render(state, isPlaying) {
+      const now = performance.now();
+      const dt = Math.min((now - this.lastClock) / 1000, 0.08);
+      this.lastClock = now;
+      this.elapsedAnim += dt;
+
+      // 1. Ambient animation (braziers, wisps)
+      for (let i = 0; i < this.braziers.length; i++) {
+        const br = this.braziers[i];
+        const flick = 0.88 + Math.sin(this.elapsedAnim * 11 + i * 2.1) * 0.12;
+        br.flame.scale.set(flick, 0.9 + Math.cos(this.elapsedAnim * 15 + i) * 0.2, flick);
+        br.light.intensity = 2.0 * flick;
+      }
+      const wArr = this.wisps.geometry.attributes.position.array;
+      for (let i = 0; i < this.wispBase.length; i++) {
+        const [bx, by, bz, ph] = this.wispBase[i];
+        wArr[i * 3] = bx + Math.sin(this.elapsedAnim * 0.4 + ph) * 2.2;
+        wArr[i * 3 + 1] = by + Math.cos(this.elapsedAnim * 0.65 + ph) * 1.4;
+      }
+      this.wisps.geometry.attributes.position.needsUpdate = true;
+
+      // 2. Update actor meshes
+      const leap = state.activeLeap;
+      for (const a of this.data.actors) {
+        const s = state.actors.get(a.id);
+        const m = this.actorMeshes.get(a.id);
+        if (!s || !m) continue;
+
+        let px = s.x;
+        let py = 0;
+        let pz = s.z;
+
+        // Parabolic arc for Stormwraith during Storm Leap
+        if (a.id === 96 && leap) {
+          const u = Math.max(0, Math.min(1, (state.t - leap[0]) / Math.max(0.05, leap[1] - leap[0])));
+          px = leap[2] + (leap[4] - leap[2]) * u;
+          pz = leap[3] + (leap[5] - leap[3]) * u;
+          py = 4 * u * (1 - u) * 11.5;
+          s.renderX = px; s.renderY = py; s.renderZ = pz;
+        } else {
+          s.renderX = px; s.renderY = 0; s.renderZ = pz;
+        }
+
+        m.root.position.set(px, py, pz);
+        // Verified WCL facing: forward (dx, dz) = (cos(-bf), sin(-bf)), Three.js +Z rotY = PI/2 + bf
+        m.root.rotation.y = Math.PI / 2 + s.facing;
+        m.selRing.visible = (a.id === this.selectedId);
+
+        if (a.isBoss) {
+          m.tacticGroup.visible = this.opts.hitboxes && !s.shielded;
+          m.shieldDome.visible = !!s.shielded;
+          if (s.shielded) {
+            m.shieldDome.rotation.y = this.elapsedAnim * 0.45;
+          }
+          m.auraHalo.visible = a.id === 96 && !!s.lightningAura;
+          if (m.auraHalo.visible) {
+            const p = 1 + Math.sin(this.elapsedAnim * 8) * 0.08;
+            m.auraHalo.scale.set(p, p, 1);
+          }
+          if (m.isStorm) {
+            m.bodyGroup.position.y = Math.sin(this.elapsedAnim * 3.2) * 0.45;
+            const flapRate = leap ? 14 : (s.shielded ? 2.2 : 5.4);
+            const flapAmp = leap ? 0.55 : (s.shielded ? 0.12 : 0.34);
+            const flap = Math.sin(this.elapsedAnim * flapRate) * flapAmp;
+            if (m.bodyGroup.userData.leftWing) m.bodyGroup.userData.leftWing.rotation.z = -flap;
+            if (m.bodyGroup.userData.rightWing) m.bodyGroup.userData.rightWing.rotation.z = flap;
+            if (m.bodyGroup.userData.shards) {
+              m.bodyGroup.userData.shards.rotation.y = this.elapsedAnim * (s.lightningAura ? 3.2 : 1.4);
+            }
+          }
+          // Subtle kill collapse when boss HP is 0
+          if (state.t >= this.data.meta.duration - 0.15) {
+            m.bodyGroup.rotation.x = Math.min(Math.PI / 2.2, (state.t - (this.data.meta.duration - 0.15)) * 10);
+            m.bodyGroup.position.y = -1.2;
+          } else {
+            m.bodyGroup.rotation.x = 0;
+            if (!m.isStorm) m.bodyGroup.position.y = 0;
+          }
+        } else {
+          // Player dead/alive & walk bob
+          if (s.dead) {
+            m.bodyGroup.rotation.x = Math.PI / 2;
+            m.bodyGroup.position.y = 0.28;
+            m.disc.material.opacity = 0.28;
+          } else {
+            m.bodyGroup.rotation.x = 0;
+            const moved = Math.hypot(px - m.lastX, pz - m.lastZ);
+            if (moved > 0.04 && isPlaying) {
+              m.walkPhase += dt * 13;
+              m.bodyGroup.position.y = Math.abs(Math.sin(m.walkPhase)) * 0.26;
+              m.bodyGroup.rotation.z = Math.sin(m.walkPhase) * 0.08;
+            } else {
+              m.bodyGroup.position.y *= 0.85;
+              m.bodyGroup.rotation.z *= 0.85;
+            }
+            m.disc.material.opacity = 0.82;
+          }
+          m.lastX = px;
+          m.lastZ = pz;
+
+          // Active debuff aura ring
+          if (s.auras && s.auras.length > 0 && !s.dead) {
+            const topAura = s.auras[0];
+            m.auraRing.visible = true;
+            m.auraRing.material.color.set(AURA_HEX[topAura] || '#ff924c');
+            const pulse = 1 + Math.sin(this.elapsedAnim * 7) * 0.1;
+            m.auraRing.scale.set(pulse, pulse, 1);
+          } else {
+            m.auraRing.visible = false;
+          }
+        }
+      }
+
+      // 3. Selected player range ring
+      const selState = state.actors.get(this.selectedId);
+      if (this.opts.rangeRingYd > 0 && selState && !selState.dead) {
+        this.rangeRing.visible = true;
+        this.rangeRing.position.set(selState.renderX, 0.05, selState.renderZ);
+      } else {
+        this.rangeRing.visible = false;
+      }
+
+      // 4. Boss target beams + pins, all-player target beams, and selected actor highlight beam
+      const fightActive = state.t < this.data.meta.duration - 0.1;
+      for (const bid of [96, 97]) {
+        const beam = this.aggroLines[bid];
+        const pin = this.bossTargetPins[bid];
+        const bs = state.actors.get(bid);
+        const tid = bs ? bs.targetId : null;
+        const ts = tid != null ? state.actors.get(tid) : null;
+        if (this.opts.aggro && bs && !bs.shielded && ts && !ts.dead && fightActive) {
+          this._placeBeam(beam, bs.renderX, 2.6 + bs.renderY, bs.renderZ, ts.renderX, 1.4, ts.renderZ, 0.16);
+          pin.visible = true;
+          pin.position.set(ts.renderX, 0.09, ts.renderZ);
+          const p = 1 + Math.sin(this.elapsedAnim * 6 + bid) * 0.08;
+          pin.scale.set(p, p, 1);
+        } else {
+          beam.visible = false;
+          pin.visible = false;
+        }
+      }
+
+      for (const [aid, beam] of this.playerTargetLines.entries()) {
+        if (!this.opts.allTargets || !fightActive || aid === this.selectedId) {
+          beam.visible = false;
+          continue;
+        }
+        const ps = state.actors.get(aid);
+        const ts = ps && ps.targetId != null && ps.targetId !== aid ? state.actors.get(ps.targetId) : null;
+        if (ps && !ps.dead && ts && !ts.dead) {
+          const isFriendly = !ts.isBoss;
+          beam.material.color.setHex(isFriendly ? 0x22c55e : 0xef4444);
+          beam.material.opacity = isFriendly ? 0.56 : 0.46;
+          this._placeBeam(beam, ps.renderX, 1.25, ps.renderZ, ts.renderX, ts.isBoss ? 2.4 + ts.renderY : 1.25, ts.renderZ, 0.09);
+        } else {
+          beam.visible = false;
+        }
+      }
+
+      const selTgt = selState && !selState.dead && selState.targetId != null && selState.targetId !== this.selectedId
+        ? state.actors.get(selState.targetId)
+        : null;
+      if (selTgt && !selTgt.dead && fightActive && !selState.shielded) {
+        const isFriendly = !selState.isBoss && !selTgt.isBoss;
+        const col = isFriendly ? 0x22c55e : 0xff3b3b;
+        this.selTargetLine.material.color.setHex(col);
+        this._placeBeam(
+          this.selTargetLine,
+          selState.renderX, selState.isBoss ? 2.8 + selState.renderY : 1.5, selState.renderZ,
+          selTgt.renderX, selTgt.isBoss ? 2.8 + selTgt.renderY : 1.5, selTgt.renderZ,
+          0.22
+        );
+
+        this.selTargetRing.visible = true;
+        this.selTargetRing.material.color.setHex(col);
+        this.selTargetRing.position.set(selTgt.renderX, 0.13, selTgt.renderZ);
+        const sc = selTgt.isBoss ? 2.8 : 1.05;
+        this.selTargetRing.scale.set(sc, sc, 1);
+        this.selTargetRing.rotation.z = this.elapsedAnim * 2.2;
+      } else {
+        this.selTargetLine.visible = false;
+        this.selTargetRing.visible = false;
+      }
+
+      // 5. Charged Shot telegraph + Storm Leap landing ring
+      const cs = state.activeChargedShot;
+      if (this.opts.telegraphs && cs) {
+        const bs = state.actors.get(97);
+        const ts = state.actors.get(cs.tgtId);
+        if (bs && ts) {
+          const prog = Math.max(0, Math.min(1, (state.t - cs.tStart) / Math.max(0.1, cs.tEnd - cs.tStart)));
+          const p0 = new THREE.Vector3(bs.renderX, 3.8, bs.renderZ);
+          const p1 = new THREE.Vector3(ts.renderX, 1.5, ts.renderZ);
+          const mid = p0.clone().add(p1).multiplyScalar(0.5);
+          const len = p0.distanceTo(p1);
+          this.chargedBeam.visible = true;
+          this.chargedBeam.position.copy(mid);
+          this.chargedBeam.scale.set(0.4 + (1 - prog) * 1.4, len, 0.4 + (1 - prog) * 1.4);
+          this.chargedBeam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize());
+          this.chargedBeam.material.color.setHex(prog > 0.78 ? 0xff4d6d : 0xffd166);
+          this.chargedBeam.material.opacity = 0.35 + prog * 0.58;
+
+          this.chargedLine.visible = true;
+          const gmidX = (bs.renderX + ts.renderX) / 2;
+          const gmidZ = (bs.renderZ + ts.renderZ) / 2;
+          const glen = Math.hypot(ts.renderX - bs.renderX, ts.renderZ - bs.renderZ);
+          this.chargedLine.position.set(gmidX, 0.12, gmidZ);
+          this.chargedLine.scale.set(1.2 - prog * 0.55, 1, glen);
+          this.chargedLine.rotation.set(0, Math.atan2(ts.renderX - bs.renderX, ts.renderZ - bs.renderZ), 0);
+          this.chargedLine.material.opacity = 0.22 + prog * 0.45;
+        }
+      } else {
+        this.chargedBeam.visible = false;
+        this.chargedLine.visible = false;
+      }
+
+      if (this.opts.telegraphs && leap) {
+        this.leapRing.visible = true;
+        this.leapRing.position.set(leap[4], 0.12, leap[5]);
+        const pulse = 0.85 + Math.sin(this.elapsedAnim * 18) * 0.18;
+        this.leapRing.scale.set(pulse, pulse, 1);
+      } else {
+        this.leapRing.visible = false;
+      }
+
+      // 6. Render pooled timed VFX
+      this._renderVFX(state);
+
+      // 7. Camera controls (WASD pan + follow + OrbitControls)
+      this._updateCamera(state, dt);
+
+      // 8. Render WebGL + 2D screen overlay
+      this.renderer.render(this.scene, this.camera);
+      this._renderOverlay2D(state);
+    }
+
+    _renderVFX(state) {
+      let ri = 0, di = 0, li = 0, oi = 0;
+      const hideAll = () => {
+        for (; ri < this.ringPool.length; ri++) this.ringPool[ri].visible = false;
+        for (; di < this.discPool.length; di++) this.discPool[di].visible = false;
+        for (; li < this.linePool.length; li++) this.linePool[li].visible = false;
+        for (; oi < this.orbPool.length; oi++) this.orbPool[oi].visible = false;
+      };
+      this.rezPillar.visible = false;
+
+      if (!this.opts.telegraphs) {
+        hideAll();
+        return;
+      }
+
+      const t = state.t;
+      const putRing = (x, z, r, col, op, y = 0.11) => {
+        if (ri >= this.ringPool.length) return;
+        const m = this.ringPool[ri++];
+        m.visible = true;
+        m.position.set(x, y, z);
+        m.scale.set(r, r, 1);
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const putDisc = (x, z, r, col, op, y = 0.09) => {
+        if (di >= this.discPool.length) return;
+        const m = this.discPool[di++];
+        m.visible = true;
+        m.position.set(x, y, z);
+        m.scale.set(r, r, 1);
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const putLine = (x0, y0, z0, x1, y1, z1, col, op) => {
+        if (li >= this.linePool.length) return;
+        const m = this.linePool[li++];
+        m.visible = true;
+        const arr = m.geometry.attributes.position.array;
+        arr[0] = x0; arr[1] = y0; arr[2] = z0;
+        arr[3] = x1; arr[4] = y1; arr[5] = z1;
+        m.geometry.attributes.position.needsUpdate = true;
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const putOrb = (x, y, z, r, col, op) => {
+        if (oi >= this.orbPool.length) return;
+        const m = this.orbPool[oi++];
+        m.visible = true;
+        m.position.set(x, y, z);
+        m.scale.setScalar(r);
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+
+      for (const v of state.activeVfx) {
+        const [vt, kind, sid, tid, vx, vz] = v;
+        const age = t - vt;
+        const ss = state.actors.get(sid);
+        const ts = state.actors.get(tid);
+
+        if (kind === 1 && ss && ts && age <= 0.42) {
+          // Boss Shoot arrow
+          const u = age / 0.42;
+          const x = ss.renderX + (ts.renderX - ss.renderX) * u;
+          const z = ss.renderZ + (ts.renderZ - ss.renderZ) * u;
+          const x0 = ss.renderX + (ts.renderX - ss.renderX) * Math.max(0, u - 0.22);
+          const z0 = ss.renderZ + (ts.renderZ - ss.renderZ) * Math.max(0, u - 0.22);
+          putLine(x0, 3.6 - u * 1.9, z0, x, 3.6 - u * 1.9, z, 0xfef08a, 1 - u * 0.4);
+        } else if (kind === 3 && ss && ts && age <= 0.75) {
+          // Charged Shot impact flash
+          const u = age / 0.75;
+          putLine(ss.renderX, 3.8, ss.renderZ, ts.renderX, 1.6, ts.renderZ, 0xff4d6d, 1 - u);
+          putRing(ts.renderX, ts.renderZ, 1.5 + u * 6.5, 0xff4d6d, 1 - u);
+          putDisc(ts.renderX, ts.renderZ, 1.2 + u * 4.5, 0xffd166, (1 - u) * 0.4);
+        } else if (kind === 4 && age <= 2.4) {
+          // Rain of Arrows AoE
+          const u = age / 2.4;
+          const fade = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85;
+          putDisc(vx, vz, 5.2, 0x64dfdf, fade * 0.26);
+          putRing(vx, vz, 5.2, 0x99f6e4, fade * 0.75);
+          // 4 falling arrow streaks
+          for (let k = 0; k < 4; k++) {
+            const ang = k * 1.57 + age * 2.5;
+            const rr = 1.6 + (k % 2) * 2.1;
+            const ax = vx + Math.cos(ang) * rr;
+            const az = vz + Math.sin(ang) * rr;
+            const fall = ((age * 3.8 + k * 0.27) % 1);
+            const ay = 14 * (1 - fall);
+            putLine(ax + 0.5, ay + 2.4, az + 0.5, ax, ay, az, 0xe0f2fe, fade * 0.8);
+          }
+        } else if (kind === 5 && age <= 1.2) {
+          // Storm Leap slam shockwave
+          const u = age / 1.2;
+          putRing(vx, vz, 2.0 + u * 10.5, 0x4cc9f0, 1 - u);
+          putDisc(vx, vz, 2.0 + u * 7.5, 0x38bdf8, (1 - u) * 0.32);
+        } else if (kind === 6 && ss && ts && age <= 0.55) {
+          // Player ranged projectile
+          const u = age / 0.55;
+          const col = CLASS_COLORS[ss.cls] || 0xffffff;
+          const x = ss.renderX + (ts.renderX - ss.renderX) * u;
+          const z = ss.renderZ + (ts.renderZ - ss.renderZ) * u;
+          const y = 1.7 + (3.2 - 1.7) * u + Math.sin(u * Math.PI) * 0.6;
+          putOrb(x, y, z, 0.85, col, 1 - u * 0.3);
+        } else if (kind === 7 && ss && ts && age <= 0.55) {
+          // Player heal beam
+          const u = age / 0.55;
+          putLine(ss.renderX, 2.2, ss.renderZ, ts.renderX, 1.8, ts.renderZ, 0x34d399, (1 - u) * 0.72);
+        } else if (kind === 8 && ts && age <= 3.2) {
+          // Rebirth pillar of light
+          const u = age / 3.2;
+          const fade = u < 0.12 ? u / 0.12 : 1 - (u - 0.12) / 0.88;
+          this.rezPillar.visible = true;
+          this.rezPillar.position.set(ts.renderX, 14, ts.renderZ);
+          this.rezPillar.material.opacity = fade * 0.58;
+          putRing(ts.renderX, ts.renderZ, 2.0 + u * 6.0, 0x6ee7b7, fade);
+        } else if (kind === 9 && age <= 1.2) {
+          // Ruination pulse from Stormwraith
+          const u = age / 1.2;
+          putRing(vx, vz, 3.0 + u * 24, 0xff924c, (1 - u) * 0.7);
+        } else if (kind === 10 && ts && age <= 0.7) {
+          // Rupture slash ring
+          const u = age / 0.7;
+          putRing(ts.renderX, ts.renderZ, 1.2 + u * 2.8, 0xff595e, 1 - u);
+        }
+      }
+
+      // Ricochet bouncing chains
+      for (const rc of state.activeRicochet) {
+        const [rt, targets] = rc;
+        const age = t - rt;
+        if (age < 0 || age > 1.1) continue;
+        const fade = 1 - age / 1.1;
+        const bs = state.actors.get(97);
+        let prev = bs ? { x: bs.renderX, y: 3.6, z: bs.renderZ } : null;
+        for (const tid of targets) {
+          const ts = state.actors.get(tid);
+          if (!ts) continue;
+          const cur = { x: ts.renderX, y: 1.8, z: ts.renderZ };
+          if (prev) putLine(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z, 0xc77dff, fade * 0.95);
+          putRing(cur.x, cur.z, 1.4, 0xc77dff, fade * 0.75);
+          prev = cur;
+        }
+      }
+
+      hideAll();
+    }
+
+    _updateCamera(state, dt) {
+      // WASD free-fly pan in screen-relative XZ
+      const moveF = (this.keys.has('KeyW') ? 1 : 0) - (this.keys.has('KeyS') ? 1 : 0);
+      const moveR = (this.keys.has('KeyD') ? 1 : 0) - (this.keys.has('KeyA') ? 1 : 0);
+      if (moveF !== 0 || moveR !== 0) {
+        this.followId = null;
+        this.cameraMode = 'free';
+        const fwd = new THREE.Vector3();
+        this.camera.getWorldDirection(fwd);
+        fwd.y = 0;
+        fwd.normalize();
+        const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+        const speed = 38 * dt;
+        const delta = fwd.multiplyScalar(moveF * speed).add(right.multiplyScalar(moveR * speed));
+        this.camera.position.add(delta);
+        this.controls.target.add(delta);
+      } else if (this.followId != null) {
+        const fs = state.actors.get(this.followId);
+        if (fs) {
+          const desired = new THREE.Vector3(fs.renderX, 1.6, fs.renderZ);
+          const diff = desired.clone().sub(this.controls.target).multiplyScalar(Math.min(1, dt * 6.5));
+          this.controls.target.add(diff);
+          this.camera.position.add(diff);
+        }
+      } else if (this.cameraMode === 'boss') {
+        const s97 = state.actors.get(97);
+        const s96 = state.actors.get(96);
+        let tx = 0, tz = 0;
+        if (s97 && s96) {
+          if (s96.shielded) { tx = s97.renderX; tz = s97.renderZ; }
+          else if (s97.shielded) { tx = s96.renderX; tz = s96.renderZ; }
+          else { tx = (s97.renderX + s96.renderX) / 2; tz = (s97.renderZ + s96.renderZ) / 2; }
+        }
+        const desired = new THREE.Vector3(tx, 2.5, tz);
+        const diff = desired.clone().sub(this.controls.target).multiplyScalar(Math.min(1, dt * 3.5));
+        this.controls.target.add(diff);
+        this.camera.position.add(diff);
+      }
+
+      this.controls.update();
+    }
+
+    _project(x, y, z) {
+      this._projVec.set(x, y, z).project(this.camera);
+      if (this._projVec.z > 1) return null;
+      return {
+        x: (this._projVec.x * 0.5 + 0.5) * this.viewW,
+        y: (-this._projVec.y * 0.5 + 0.5) * this.viewH,
+      };
+    }
+
+    _renderOverlay2D(state) {
+      const ctx = this.ctx2d;
+      ctx.clearRect(0, 0, this.viewW, this.viewH);
+
+      if (this.opts.nameplates) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        const camDist = this.camera.position.distanceTo(this.controls.target);
+        const showZoomedTargets = camDist < 52;
+        const nameById = new Map(this.data.actors.map((x) => [x.id, x.name.split(' ')[0]]));
+
+        for (const a of this.data.actors) {
+          const s = state.actors.get(a.id);
+          if (!s) continue;
+          const height = a.isBoss ? 8.8 : 3.2;
+          const pt = this._project(s.renderX, s.renderY + height, s.renderZ);
+          if (!pt || pt.x < -80 || pt.x > this.viewW + 80 || pt.y < -40 || pt.y > this.viewH + 40) continue;
+
+          const isSel = a.id === this.selectedId;
+          const shortName = a.name.split(' ')[0];
+          const col = a.isBoss ? (a.id === 96 ? '#7dd3fc' : '#e2b8ff') : (CLASS_HEX[a.cls] || '#fff');
+
+          ctx.globalAlpha = s.dead ? 0.48 : 1;
+          ctx.font = (a.isBoss || isSel ? '700 ' : '600 ') + (a.isBoss ? '12px' : '10.5px') + ' -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.fillStyle = 'rgba(0,0,0,0.88)';
+          ctx.fillText(s.dead ? '☠ ' + shortName : shortName, pt.x + 1, pt.y - 6 + 1);
+          ctx.fillStyle = s.dead ? '#f87171' : col;
+          ctx.fillText(s.dead ? '☠ ' + shortName : shortName, pt.x, pt.y - 6);
+
+          // Compact HP bar under name
+          const bw = a.isBoss ? 84 : 44;
+          const bh = a.isBoss ? 5 : 4;
+          const bx = pt.x - bw / 2;
+          const by = pt.y - 4;
+          ctx.fillStyle = 'rgba(7, 10, 15, 0.88)';
+          ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+          const pct = Math.max(0, Math.min(1, s.hp / Math.max(1, a.maxHp)));
+          ctx.fillStyle = a.isBoss ? '#ef4444' : (s.dead ? '#450a0a' : col);
+          ctx.fillRect(bx, by, bw * pct, bh);
+
+          let nextY = by + bh + 3;
+
+          // Target label under boss, selected player, or zoomed-in players
+          if (!s.dead && !s.shielded && s.targetId != null && s.targetId !== a.id) {
+            const showTgt = (a.isBoss && this.opts.aggro) || isSel || (this.opts.allTargets && showZoomedTargets);
+            if (showTgt) {
+              const tName = nameById.get(s.targetId);
+              if (tName) {
+                const isFriendly = !a.isBoss && s.targetId !== 96 && s.targetId !== 97;
+                ctx.textBaseline = 'top';
+                ctx.font = (a.isBoss || isSel ? '700 10px' : '600 9px') + ' -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                ctx.fillStyle = 'rgba(0,0,0,0.88)';
+                ctx.fillText('→ ' + tName, pt.x + 1, nextY + 1);
+                ctx.fillStyle = isFriendly ? '#4ade80' : '#f87171';
+                ctx.fillText('→ ' + tName, pt.x, nextY);
+                nextY += a.isBoss || isSel ? 12 : 10;
+              }
+            }
+          }
+
+          // Live spell / skill tag (with mini cast progress bar while actively casting)
+          if (this.opts.skillTags && !s.dead && s.cast) {
+            const c = s.cast;
+            const alpha = c.active ? 0.96 : Math.max(0, 1 - c.age / 1.5);
+            if (alpha > 0.05) {
+              ctx.globalAlpha = alpha;
+              ctx.textBaseline = 'top';
+              const label = c.name.length > 16 ? c.name.slice(0, 15) + '…' : c.name;
+              ctx.font = (a.isBoss || isSel ? '700 9.5px' : '600 8.5px') + ' -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+              const tw = ctx.measureText(label).width;
+              const pw = Math.max(a.isBoss ? 78 : 42, tw + 8);
+              const ph = a.isBoss || isSel ? 13 : 11;
+              const px = pt.x - pw / 2;
+
+              ctx.fillStyle = 'rgba(10, 14, 22, 0.86)';
+              ctx.fillRect(px, nextY, pw, ph);
+              if (c.active) {
+                ctx.fillStyle = a.isBoss
+                  ? (c.name === 'Charged Shot' ? 'rgba(239, 68, 68, 0.82)' : 'rgba(168, 85, 247, 0.78)')
+                  : 'rgba(212, 175, 90, 0.65)';
+                ctx.fillRect(px, nextY, pw * Math.max(0.05, Math.min(1, c.progress)), ph);
+              }
+              ctx.strokeStyle = c.active
+                ? (a.isBoss ? '#ffd166' : '#d4af5a')
+                : 'rgba(255, 255, 255, 0.22)';
+              ctx.lineWidth = 0.8;
+              ctx.strokeRect(px, nextY, pw, ph);
+
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(label, pt.x, nextY + (a.isBoss || isSel ? 1.5 : 1));
+              ctx.globalAlpha = 1;
+            }
+          }
+          ctx.textBaseline = 'bottom';
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Floating combat numbers
+      if (this.opts.fct && this.fcts.length > 0) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = this.fcts.length - 1; i >= 0; i--) {
+          const f = this.fcts[i];
+          const age = this.elapsedAnim - f.born;
+          if (age > 1.35) {
+            this.fcts.splice(i, 1);
+            continue;
+          }
+          const s = state.actors.get(f.actorId);
+          if (!s) continue;
+          const pt = this._project(s.renderX, s.renderY + (s.isBoss ? 6.5 : 2.9), s.renderZ);
+          if (!pt) continue;
+          const u = age / 1.35;
+          const y = pt.y - 14 - u * 34;
+          const x = pt.x + f.ox;
+          ctx.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
+          ctx.font = (f.big ? '800 13.5px' : '700 11px') + ' -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.fillStyle = 'rgba(0,0,0,0.9)';
+          ctx.fillText(f.text, x + 1, y + 1);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, x, y);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  window.ReplayScene = ReplayScene;
+})();
