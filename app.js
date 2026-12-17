@@ -3,7 +3,7 @@
   'use strict';
 
   const INDEX = window.REPLAY_INDEX;
-  const { CLASS_HEX, AURA_HEX, DEBUFF_META } = window.WOW_COLORS;
+  const { CLASS_HEX, AURA_HEX, DEBUFF_META, CAT_CSS } = window.WOW_COLORS;
   if (!INDEX || !INDEX.fights || INDEX.fights.length === 0) {
     document.body.innerHTML = '<div style="padding:32px;color:#fff;font-family:sans-serif">Failed to load fights/index.js.</div>';
     return;
@@ -207,6 +207,15 @@
     wclLink: document.getElementById('wcl-link'),
     phaseBadge: document.getElementById('phase-badge'),
     bossFrames: document.getElementById('boss-frames'),
+    coachBtn: document.getElementById('coach-btn'),
+    coachBanner: document.getElementById('coach-banner'),
+    coachBadge: document.getElementById('coach-badge'),
+    coachTitle: document.getElementById('coach-title'),
+    coachRem: document.getElementById('coach-rem'),
+    coachTipEn: document.getElementById('coach-tip-en'),
+    coachTipZh: document.getElementById('coach-tip-zh'),
+    coachResumeBtn: document.getElementById('coach-resume-btn'),
+    coachOffBtn: document.getElementById('coach-off-btn'),
     targetsToggleBtn: document.getElementById('targets-toggle-btn'),
     raidGrid: document.getElementById('raid-grid'),
     aliveCount: document.getElementById('alive-count'),
@@ -234,7 +243,10 @@
     meterList: document.getElementById('meter-list'),
     combatLog: document.getElementById('combat-log'),
     deathsList: document.getElementById('deaths-list'),
+    skillsList: document.getElementById('skills-list'),
+    hitsList: document.getElementById('hits-list'),
     tabDeathsBtn: document.getElementById('tab-deaths-btn'),
+    tabHitsBtn: document.getElementById('tab-hits-btn'),
     timelineSlider: document.getElementById('timeline-slider'),
     timelinePhases: document.getElementById('timeline-phases'),
     timelineMarkers: document.getElementById('timeline-markers'),
@@ -301,6 +313,8 @@
   let activeLogCat = 'all';
   let logSelectedOnly = false;
   let showCallouts = true;
+  let coachMode = false;
+  let lastCoachIdx = -1;
   let calloutHideTimer = null;
   let lastCalloutIdx = -1;
   let lastUiUpdate = 0;
@@ -479,6 +493,11 @@
     els.wclLink.href = `https://forever.warcraftlogs.com/reports/${data.meta.reportCode}?fight=${data.meta.id}`;
     els.wclLink.textContent = `WCL #${data.meta.id}`;
     els.tabDeathsBtn.textContent = `Deaths (${data.deaths.length})`;
+    els.tabHitsBtn.textContent = `Hits`;
+    els.coachBanner.hidden = true;
+    lastCoachIdx = -1;
+    renderSkillGuide(data);
+    renderAvoidable(data);
     document.title = `${data.meta.short} (${data.meta.statusText}) · Hyjal 3D Replay`;
 
     // Update URL param without reloading
@@ -598,6 +617,95 @@
     updateCamButtons('overview');
     updateYtOffsetLabel();
     seekTo(0);
+  }
+
+  function renderSkillGuide(data) {
+    const list = data.skillGuide || [];
+    const catLabels = ['MOVE / FRONTAL', 'DODGE AoE', 'SPREAD / POOL', 'DISPEL / REFLECT'];
+    const cycleMap = new Map();
+    if (list.length === 0) {
+      els.skillsList.innerHTML = '<div class="muted" style="padding:8px">No boss skills recorded.</div>';
+      return;
+    }
+    els.skillsList.innerHTML = list.map((sk, idx) => {
+      const col = CAT_CSS[sk.cat] || '#f59e0b';
+      const killsHtml = sk.kills > 0 ? `<span class="skill-kills">☠ ${sk.kills} kill${sk.kills > 1 ? 's' : ''}</span>` : '';
+      const hasTimes = sk.castTimes && sk.castTimes.length > 0;
+      return `<div class="skill-card" style="border-left-color:${col}">` +
+        `<div class="skill-top">` +
+          `<span class="skill-name">${escHtml(sk.name)}</span>` +
+          (hasTimes ? `<button type="button" class="skill-jump-btn" data-sk-idx="${idx}">Jump 1/${sk.castTimes.length}</button>` : '') +
+        `</div>` +
+        `<div class="skill-meta">` +
+          `<span style="color:${col};font-weight:700">${catLabels[sk.cat] || 'SKILL'}</span>` +
+          `<span>${escHtml(sk.castText)} · ${escHtml(sk.shapeText)}</span>` +
+          `<span>${sk.hits} hits · ${fmtCompact(sk.dmg)}</span>` +
+          killsHtml +
+        `</div>` +
+        `<div class="skill-tip-en">${escHtml(sk.tipEn)}</div>` +
+        `<div class="skill-tip-zh">${escHtml(sk.tipZh)}</div>` +
+      `</div>`;
+    }).join('');
+    for (const btn of els.skillsList.querySelectorAll('.skill-jump-btn')) {
+      btn.addEventListener('click', () => {
+        const sk = list[Number(btn.dataset.skIdx)];
+        if (!sk || !sk.castTimes.length) return;
+        const ci = cycleMap.get(sk.name) || 0;
+        const ts = sk.castTimes[ci % sk.castTimes.length];
+        cycleMap.set(sk.name, ci + 1);
+        btn.textContent = `Jump ${((ci + 1) % sk.castTimes.length) + 1}/${sk.castTimes.length}`;
+        setPlaying(false);
+        seekTo(Math.max(0, ts - 1.0));
+        showCoachBanner(sk.name, 1.0, sk.tipEn, sk.tipZh, sk.cat, false);
+      });
+    }
+  }
+
+  function renderAvoidable(data) {
+    const list = data.avoidable || [];
+    const cycleMap = new Map();
+    if (list.length === 0) {
+      els.hitsList.innerHTML = '<div class="muted" style="padding:8px">No avoidable hits recorded!</div>';
+      return;
+    }
+    els.hitsList.innerHTML = list.map((row) => {
+      const kHtml = row.kills > 0 ? `<span style="color:#f87171"> · ☠${row.kills}</span>` : '';
+      const pills = row.bySkill.map(([abi, cnt, dmg, times]) => {
+        const nm = data.ab[abi] || 'Skill';
+        const key = `${row.pid}:${abi}`;
+        return `<button type="button" class="avoid-pill" data-av-key="${key}" data-pid="${row.pid}" data-times="${times.join(',')}" title="Click to jump to hit">${escHtml(nm)} ×${cnt} (${fmtCompact(dmg)})</button>`;
+      }).join('');
+      return `<div class="avoid-card">` +
+        `<div class="avoid-top">${actorSpan(row.pid)}<span>${row.hits} hits · ${fmtCompact(row.dmg)}${kHtml}</span></div>` +
+        `<div class="avoid-pills">${pills}</div>` +
+      `</div>`;
+    }).join('');
+    for (const btn of els.hitsList.querySelectorAll('.avoid-pill')) {
+      btn.addEventListener('click', () => {
+        const pid = Number(btn.dataset.pid);
+        const times = btn.dataset.times.split(',').map(Number).filter((x) => !Number.isNaN(x));
+        if (!times.length) return;
+        const key = btn.dataset.avKey;
+        const ci = cycleMap.get(key) || 0;
+        const ts = times[ci % times.length];
+        cycleMap.set(key, ci + 1);
+        selectActor(pid, true);
+        setPlaying(false);
+        seekTo(Math.max(0, ts - 1.5));
+      });
+    }
+  }
+
+  function showCoachBanner(name, remSec, tipEn, tipZh, cat, isAutoPause) {
+    const col = CAT_CSS[cat] || '#fbbf24';
+    els.coachBanner.hidden = false;
+    els.coachBanner.style.borderColor = col;
+    els.coachBadge.textContent = isAutoPause ? 'COACH PAUSE' : 'SKILL TIP';
+    els.coachBadge.style.color = col;
+    els.coachTitle.textContent = name;
+    els.coachRem.textContent = remSec > 0 ? `${remSec.toFixed(1)}s to impact` : 'Impact';
+    els.coachTipEn.textContent = tipEn;
+    els.coachTipZh.textContent = tipZh;
   }
 
   async function loadFightById(id) {
@@ -731,6 +839,11 @@
     for (let i = 0; i < DATA.callouts.length; i++) {
       if (DATA.callouts[i].t <= currentTime) lastCalloutIdx = i;
     }
+    lastCoachIdx = -1;
+    const cs = DATA.coachStops || [];
+    for (let i = 0; i < cs.length; i++) {
+      if (cs[i][0] <= currentTime) lastCoachIdx = i;
+    }
     syncSlider();
     lastState = evaluateState(currentTime);
     updateUI(lastState, true);
@@ -742,6 +855,7 @@
     isPlaying = play;
     els.playBtn.textContent = play ? '❚❚' : '▶';
     els.playBtn.setAttribute('aria-label', play ? 'Pause' : 'Play');
+    if (play) els.coachBanner.hidden = true;
     if (play && currentTime >= DUR - 0.05) seekTo(0);
     syncYt(false);
   }
@@ -790,6 +904,8 @@
     ['opt-aggro', 'aggro'],
     ['opt-fct', 'fct'],
     ['opt-telegraphs', 'telegraphs'],
+    ['opt-zone-labels', 'zoneLabels'],
+    ['opt-warn-rings', 'warnRings'],
     ['opt-hitboxes', 'hitboxes'],
     ['opt-grid', 'grid'],
   ];
@@ -799,6 +915,14 @@
       if (key === 'allTargets') els.targetsToggleBtn.setAttribute('aria-pressed', String(e.target.checked));
     });
   }
+  function toggleCoach() {
+    coachMode = !coachMode;
+    els.coachBtn.setAttribute('aria-pressed', String(coachMode));
+    if (!coachMode) els.coachBanner.hidden = true;
+  }
+  els.coachBtn.addEventListener('click', toggleCoach);
+  els.coachResumeBtn.addEventListener('click', () => { els.coachBanner.hidden = true; setPlaying(true); });
+  els.coachOffBtn.addEventListener('click', () => { coachMode = false; els.coachBtn.setAttribute('aria-pressed', 'false'); els.coachBanner.hidden = true; });
   els.targetsToggleBtn.addEventListener('click', () => {
     const chk = document.getElementById('opt-all-targets');
     chk.checked = !chk.checked;
@@ -874,6 +998,7 @@
     else if (e.code === 'ArrowLeft') { e.preventDefault(); seekTo(currentTime - 5); }
     else if (e.code === 'ArrowRight') { e.preventDefault(); seekTo(currentTime + 5); }
     else if (e.code === 'KeyH') setHudHidden(!els.hud.classList.contains('hidden-hud'));
+    else if (e.code === 'KeyC') toggleCoach();
     else if (e.code === 'KeyM') toggleMute();
     else if (e.key === '1') document.querySelector('.cam-btn[data-cam="overview"]').click();
     else if (e.key === '2') document.querySelector('.cam-btn[data-cam="boss"]').click();
@@ -954,12 +1079,21 @@
     for (let i = lo; i < vArr.length && vArr[i][0] <= t; i++) activeVfx.push(vArr[i]);
     const activeRicochet = DATA.ricochet.filter((r) => t >= r[0] && t <= r[0] + 1.15);
 
+    const activeTelegraphs = [];
+    const tArr = DATA.telegraphs || [];
+    for (let i = 0; i < tArr.length; i++) {
+      const tg = tArr[i];
+      if (tg[0] > t) break;
+      if (t <= tg[2]) activeTelegraphs.push(tg);
+    }
+    const activeBossAuras = (DATA.bossAuras || []).filter((ba) => t >= ba[0] && t <= ba[1]);
+
     let phase = 1;
     for (let i = 0; i < DATA.phases.length; i++) {
       if (t >= DATA.phases[i].t) phase = i + 1;
     }
 
-    return { t, actors: actorsMap, activeLeap, activeChargedShot, activeVfx, activeRicochet, phase };
+    return { t, actors: actorsMap, activeLeap, activeChargedShot, activeVfx, activeRicochet, activeTelegraphs, activeBossAuras, phase };
   }
 
   function getMeterTotal(metric, pid, t) {
@@ -971,6 +1105,18 @@
 
   function processCrossedEvents(t0, t1) {
     if (t1 <= t0 || t1 - t0 > 1.0) return;
+    if (coachMode && DATA.coachStops) {
+      for (let i = 0; i < DATA.coachStops.length; i++) {
+        const [ts, th, aidx, tipEn, tipZh, cat] = DATA.coachStops[i];
+        if (ts > t0 && ts <= t1 && i !== lastCoachIdx) {
+          lastCoachIdx = i;
+          setPlaying(false);
+          sfx.playCastWarn();
+          showCoachBanner(DATA.ab[aidx] || 'Boss Skill', Math.max(0.1, th - t1), tipEn, tipZh, cat, true);
+          break;
+        }
+      }
+    }
     for (let i = 0; i < DATA.callouts.length; i++) {
       const c = DATA.callouts[i];
       if (c.t > t0 && c.t <= t1 && i !== lastCalloutIdx) {

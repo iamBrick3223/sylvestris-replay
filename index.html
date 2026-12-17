@@ -71,6 +71,9 @@
           </select>
         </label>
 
+        <button type="button" id="coach-btn" class="icon-btn" aria-pressed="false" title="Coach Pause: auto-pause before lethal skills (C)">
+          Coach
+        </button>
         <button type="button" id="targets-toggle-btn" class="icon-btn" aria-pressed="true" title="Toggle all player target lines">
           Targets
         </button>
@@ -99,11 +102,28 @@
       <label class="opt-row"><input type="checkbox" id="opt-aggro" checked> Boss target lines</label>
       <label class="opt-row"><input type="checkbox" id="opt-fct" checked> Floating combat numbers</label>
       <label class="opt-row"><input type="checkbox" id="opt-telegraphs" checked> Spell telegraphs &amp; VFX</label>
+      <label class="opt-row"><input type="checkbox" id="opt-zone-labels" checked> Danger zone labels</label>
+      <label class="opt-row"><input type="checkbox" id="opt-warn-rings" checked> Standing-in-bad / HIT rings</label>
       <label class="opt-row"><input type="checkbox" id="opt-hitboxes" checked> Boss hitbox &amp; facing cone</label>
       <label class="opt-row"><input type="checkbox" id="opt-grid" checked> Yard grid &amp; distance rings</label>
       <label class="opt-row"><input type="checkbox" id="opt-callouts" checked> Key moment callouts</label>
       <div class="popover-foot">
-        Keys: <kbd>Space</kbd> Play · <kbd>WASD</kbd> Pan · <kbd>1–5</kbd> Cam · <kbd>←/→</kbd> ±5s · <kbd>H</kbd> HUD · <kbd>M</kbd> Mute
+        Keys: <kbd>Space</kbd> Play · <kbd>WASD</kbd> Pan · <kbd>1–5</kbd> Cam · <kbd>C</kbd> Coach · <kbd>←/→</kbd> ±5s · <kbd>H</kbd> HUD
+      </div>
+    </div>
+
+    <!-- Coach Pause Banner (auto-pauses 1s before lethal skills) -->
+    <div id="coach-banner" class="coach-banner" role="alertdialog" aria-labelledby="coach-title" hidden>
+      <div class="coach-head">
+        <span id="coach-badge" class="coach-badge">COACH PAUSE</span>
+        <strong id="coach-title" class="coach-title">Skill</strong>
+        <span id="coach-rem" class="coach-rem">1.0s to impact</span>
+      </div>
+      <div id="coach-tip-en" class="coach-tip-en"></div>
+      <div id="coach-tip-zh" class="coach-tip-zh"></div>
+      <div class="coach-actions">
+        <button type="button" id="coach-resume-btn" class="pb-btn primary">Resume (Space)</button>
+        <button type="button" id="coach-off-btn" class="pb-btn">Turn Off Coach</button>
       </div>
     </div>
 
@@ -189,8 +209,10 @@
       <div class="panel analytics-panel">
         <div class="tabs-bar" role="tablist" aria-label="Analytics views">
           <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="meters">Meters</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="log">Combat Log</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="deaths" id="tab-deaths-btn">Deaths (0)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="log">Log</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="deaths" id="tab-deaths-btn">Deaths</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="skills">Skills</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="hits" id="tab-hits-btn">Hits</button>
         </div>
 
         <!-- Meters Tab -->
@@ -219,6 +241,16 @@
         <!-- Deaths Tab -->
         <div class="tab-pane" id="pane-deaths" role="tabpanel" hidden>
           <div class="deaths-list scroller" id="deaths-list"></div>
+        </div>
+
+        <!-- Boss Skill Guide Tab -->
+        <div class="tab-pane" id="pane-skills" role="tabpanel" hidden>
+          <div class="skills-list scroller" id="skills-list"></div>
+        </div>
+
+        <!-- Avoidable Damage / Who Got Hit Tab -->
+        <div class="tab-pane" id="pane-hits" role="tabpanel" hidden>
+          <div class="hits-list scroller" id="hits-list"></div>
         </div>
       </div>
     </aside>

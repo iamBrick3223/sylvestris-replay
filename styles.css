@@ -221,7 +221,7 @@ a:hover {
   left: 8px;
   right: 8px;
   display: grid;
-  grid-template-columns: minmax(250px, 345px) minmax(320px, 560px) auto;
+  grid-template-columns: minmax(240px, 305px) minmax(320px, 1fr) auto;
   align-items: start;
   justify-content: space-between;
   gap: 8px;
@@ -588,12 +588,12 @@ a:hover {
 .wow-select,
 .icon-btn {
   height: 26px;
-  padding: 0 8px;
+  padding: 0 6px;
   border: 1px solid var(--border-subtle);
   border-radius: 4px;
   background: var(--bg-card);
   color: var(--text-main);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 .icon-btn:hover,
@@ -1161,19 +1161,20 @@ kbd {
 }
 .tabs-bar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   border-bottom: 1px solid var(--border-subtle);
   background: rgba(11, 14, 19, 0.6);
   flex-shrink: 0;
 }
 .tab-btn {
-  padding: 6px 4px;
+  padding: 6px 2px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 .tab-btn:hover {
   color: var(--text-main);
@@ -1335,6 +1336,165 @@ kbd {
 .dc-sub {
   font-size: 10.5px;
   color: var(--text-muted);
+}
+
+.skills-list,
+.hits-list {
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 auto;
+}
+.skill-card {
+  padding: 6px 7px;
+  border-radius: 5px;
+  background: rgba(11, 14, 19, 0.72);
+  border: 1px solid var(--border-hair);
+  border-left: 3px solid #f59e0b;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.skill-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.skill-name {
+  font-weight: 800;
+  font-size: 11.5px;
+  color: var(--text-main);
+}
+.skill-meta {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.skill-kills {
+  color: #fca5a5;
+  font-weight: 700;
+}
+.skill-tip-en {
+  font-size: 10px;
+  color: #e2e8f0;
+  line-height: 1.3;
+}
+.skill-tip-zh {
+  font-size: 10px;
+  color: #fde68a;
+  line-height: 1.3;
+}
+.skill-jump-btn {
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--border-gold);
+  background: rgba(212, 175, 90, 0.16);
+  color: var(--border-gold-bright);
+  font-size: 9.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.skill-jump-btn:hover {
+  background: rgba(212, 175, 90, 0.32);
+}
+
+.avoid-card {
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: rgba(11, 14, 19, 0.68);
+  border: 1px solid var(--border-hair);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.avoid-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.avoid-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.avoid-pill {
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 89, 94, 0.4);
+  background: rgba(127, 29, 29, 0.25);
+  color: #fecaca;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+.avoid-pill:hover {
+  border-color: #f87171;
+  background: rgba(185, 28, 28, 0.45);
+}
+
+/* Coach Pause Banner */
+.coach-banner {
+  position: absolute;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(470px, 90vw);
+  padding: 10px 13px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid #fbbf24;
+  background: rgba(12, 16, 24, 0.96);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.8);
+  pointer-events: auto;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.coach-banner[hidden] {
+  display: none;
+}
+.coach-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.coach-badge {
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 900;
+  background: rgba(251, 191, 36, 0.24);
+  color: #fde047;
+  text-transform: uppercase;
+}
+.coach-title {
+  font-size: 13.5px;
+  color: #fff;
+}
+.coach-rem {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fca5a5;
+}
+.coach-tip-en {
+  font-size: 11.5px;
+  color: #edf1f7;
+}
+.coach-tip-zh {
+  font-size: 11.5px;
+  color: #fde68a;
+  font-weight: 600;
+}
+.coach-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
 }
 
 /* Re-open side tabs */

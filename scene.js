@@ -213,7 +213,10 @@
     ctx.restore();
   }
 
-  window.WOW_COLORS = { CLASS_COLORS, CLASS_HEX, AURA_HEX, DEBUFF_META };
+  const CAT_HEX = [0xef4444, 0xf59e0b, 0x38bdf8, 0xa855f7];
+  const CAT_CSS = ['#ef4444', '#f59e0b', '#38bdf8', '#c084fc'];
+
+  window.WOW_COLORS = { CLASS_COLORS, CLASS_HEX, AURA_HEX, DEBUFF_META, CAT_CSS };
 
   function makeGroundTexture() {
     const size = 1024;
@@ -963,6 +966,8 @@
         skillTags: true,
         fct: true,
         telegraphs: true,
+        zoneLabels: true,
+        warnRings: true,
         hitboxes: true,
         aggro: true,
         allTargets: true,
@@ -1390,6 +1395,112 @@
       );
       this.rezPillar.visible = false;
       this.vfxGroup.add(this.rezPillar);
+
+      // Pooled FFXIV/WoW-style fill-up telegraph meshes (circles, frontal cones, lines, expanding waves)
+      this.teleGroup = new THREE.Group();
+      this.scene.add(this.teleGroup);
+
+      this.teleCircles = [];
+      for (let i = 0; i < 32; i++) {
+        const g = new THREE.Group();
+        const outer = new THREE.Mesh(
+          new THREE.RingGeometry(0.92, 1.0, 36),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
+        );
+        outer.rotation.x = -Math.PI / 2;
+        const inner = new THREE.Mesh(
+          new THREE.CircleGeometry(1.0, 36),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.25, depthWrite: false })
+        );
+        inner.rotation.x = -Math.PI / 2;
+        g.add(outer, inner);
+        g.visible = false;
+        this.teleGroup.add(g);
+        this.teleCircles.push({ g, outer, inner });
+      }
+
+      const coneOuterG = new THREE.RingGeometry(0.92, 1.0, 22, 1, -Math.PI / 4, Math.PI / 2);
+      coneOuterG.rotateX(-Math.PI / 2); coneOuterG.rotateY(-Math.PI / 2);
+      const coneInnerG = new THREE.CircleGeometry(1.0, 22, -Math.PI / 4, Math.PI / 2);
+      coneInnerG.rotateX(-Math.PI / 2); coneInnerG.rotateY(-Math.PI / 2);
+      this.teleCones = [];
+      for (let i = 0; i < 10; i++) {
+        const g = new THREE.Group();
+        const outer = new THREE.Mesh(coneOuterG, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthWrite: false }));
+        const inner = new THREE.Mesh(coneInnerG, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.28, depthWrite: false }));
+        g.add(outer, inner);
+        g.visible = false;
+        this.teleGroup.add(g);
+        this.teleCones.push({ g, outer, inner });
+      }
+
+      const lineOuterG = new THREE.PlaneGeometry(2.2, 1); lineOuterG.rotateX(-Math.PI / 2);
+      const lineInnerG = new THREE.PlaneGeometry(1.9, 1); lineInnerG.rotateX(-Math.PI / 2);
+      this.teleLines = [];
+      for (let i = 0; i < 8; i++) {
+        const g = new THREE.Group();
+        const outer = new THREE.Mesh(lineOuterG, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false }));
+        const inner = new THREE.Mesh(lineInnerG, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.45, depthWrite: false }));
+        g.add(outer, inner);
+        g.visible = false;
+        this.teleGroup.add(g);
+        this.teleLines.push({ g, outer, inner });
+      }
+
+      this.teleWaves = [];
+      for (let i = 0; i < 6; i++) {
+        const m = new THREE.Mesh(
+          new THREE.RingGeometry(0.86, 1.0, 52),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.visible = false;
+        this.teleGroup.add(m);
+        this.teleWaves.push(m);
+      }
+
+      // Standing-in-bad / GOT HIT player foot rings
+      this.warnRings = [];
+      for (let i = 0; i < 24; i++) {
+        const m = new THREE.Mesh(
+          new THREE.RingGeometry(1.38, 1.92, 22),
+          new THREE.MeshBasicMaterial({ color: 0xff3b3b, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false })
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = 0.14;
+        m.visible = false;
+        this.teleGroup.add(m);
+        this.warnRings.push(m);
+      }
+
+      // Persistent boss aura rings & reflect domes
+      this.bossAuraPool = [];
+      for (let i = 0; i < 6; i++) {
+        const g = new THREE.Group();
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.95, 1.0, 52),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45, depthWrite: false })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.06;
+        const fill = new THREE.Mesh(
+          new THREE.CircleGeometry(1.0, 52),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.07, depthWrite: false })
+        );
+        fill.rotation.x = -Math.PI / 2;
+        fill.position.y = 0.055;
+        const dome = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(1.0, 2),
+          new THREE.MeshBasicMaterial({ color: 0xe879f9, wireframe: true, transparent: true, opacity: 0.38, depthWrite: false })
+        );
+        dome.visible = false;
+        g.add(ring, fill, dome);
+        g.visible = false;
+        this.teleGroup.add(g);
+        this.bossAuraPool.push({ g, ring, fill, dome });
+      }
+      this._activeZoneLabels = [];
+      this._gotHitIds = new Set();
     }
 
     _bindEvents() {
@@ -1748,8 +1859,9 @@
         this.leapRing.visible = false;
       }
 
-      // 6. Render pooled timed VFX
+      // 6. Render pooled timed VFX & FFXIV-style coaching telegraphs
       this._renderVFX(state);
+      this._renderTelegraphs(state);
 
       // 7. Camera controls (WASD pan + follow + OrbitControls)
       this._updateCamera(state, dt);
@@ -1914,6 +2026,229 @@
       hideAll();
     }
 
+    _renderTelegraphs(state) {
+      let ci = 0, coi = 0, li = 0, wi = 0, wri = 0, bai = 0;
+      this._activeZoneLabels = [];
+      this._gotHitIds = new Set();
+      const inDanger = new Set();
+      const t = state.t;
+
+      const hideAll = () => {
+        for (; ci < this.teleCircles.length; ci++) this.teleCircles[ci].g.visible = false;
+        for (; coi < this.teleCones.length; coi++) this.teleCones[coi].g.visible = false;
+        for (; li < this.teleLines.length; li++) this.teleLines[li].g.visible = false;
+        for (; wi < this.teleWaves.length; wi++) this.teleWaves[wi].visible = false;
+        for (; wri < this.warnRings.length; wri++) this.warnRings[wri].visible = false;
+        for (; bai < this.bossAuraPool.length; bai++) this.bossAuraPool[bai].g.visible = false;
+      };
+
+      // Persistent boss aura rings (Lightning Aura, Thorns Aura, Prismatic Aegis, Metamorphosis)
+      if (this.opts.telegraphs && state.activeBossAuras) {
+        for (const ba of state.activeBossAuras) {
+          if (bai >= this.bossAuraPool.length) break;
+          const [, , bid, name, rad, col, lbl] = ba;
+          const bs = state.actors.get(bid);
+          if (!bs || bs.dead) continue;
+          const item = this.bossAuraPool[bai++];
+          item.g.visible = true;
+          item.g.position.set(bs.renderX, 0, bs.renderZ);
+          item.ring.scale.set(rad, rad, 1);
+          item.fill.scale.set(rad, rad, 1);
+          item.ring.material.color.set(col);
+          item.fill.material.color.set(col);
+          const isReflect = name === 'Prismatic Aegis';
+          item.dome.visible = isReflect;
+          if (isReflect) {
+            item.dome.scale.setScalar(rad * 0.78);
+            item.dome.position.y = 4.0;
+            item.dome.rotation.y = this.elapsedAnim * 1.4;
+          }
+          if (this.opts.zoneLabels) {
+            this._activeZoneLabels.push({
+              x: bs.renderX, y: isReflect ? 10.6 : 0.25, z: bs.renderZ + (isReflect ? 0 : rad),
+              text: lbl, color: col, isHit: isReflect,
+            });
+          }
+        }
+      }
+
+      if (!this.opts.telegraphs || !state.activeTelegraphs) {
+        hideAll();
+        return;
+      }
+
+      const playersList = this.data.actors.filter((a) => !a.isBoss);
+      const abTable = this.data.ab;
+
+      for (const tg of state.activeTelegraphs) {
+        const [tw, th, te, shape, cat, sid, tid, rawX, rawZ, rawF, rad, aidx, hitIds] = tg;
+        const charging = t < th;
+        const prog = charging ? Math.max(0.04, Math.min(1, (t - tw) / Math.max(0.08, th - tw))) : 1;
+        const fade = charging ? 1 : Math.max(0, 1 - (t - th) / Math.max(0.1, te - th));
+        const flash = !charging && (t - th) < 0.22;
+        const colHex = flash ? 0xffffff : (CAT_HEX[cat] || 0xf59e0b);
+        const colCss = CAT_CSS[cat] || '#f59e0b';
+        const abName = abTable[aidx] || 'Skill';
+
+        // Follow target slightly during cast if single-target AoE (like Rain of Arrows/Boulder Toss)
+        const ss = sid > 0 ? state.actors.get(sid) : null;
+        const ts = tid > 0 ? state.actors.get(tid) : null;
+        const cx = (charging && shape === 0 && ts && !ts.dead) ? ts.renderX : rawX;
+        const cz = (charging && shape === 0 && ts && !ts.dead) ? ts.renderZ : rawZ;
+        const bx = ss ? ss.renderX : rawX;
+        const bz = ss ? ss.renderZ : rawZ;
+        const bf = ss ? ss.facing : rawF;
+
+        if (shape === 0 || shape === 4) {
+          if (ci >= this.teleCircles.length) continue;
+          const x = shape === 4 ? bx : cx;
+          const z = shape === 4 ? bz : cz;
+          const item = this.teleCircles[ci++];
+          item.g.visible = true;
+          item.g.position.set(x, 0.1, z);
+          item.outer.scale.set(rad, rad, 1);
+          item.outer.material.color.setHex(colHex);
+          item.outer.material.opacity = fade * (charging ? 0.85 : 0.65);
+          item.inner.scale.set(rad * prog, rad * prog, 1);
+          item.inner.material.color.setHex(colHex);
+          item.inner.material.opacity = fade * (flash ? 0.55 : (charging ? 0.14 + prog * 0.22 : 0.18));
+
+          if (charging) {
+            for (const p of playersList) {
+              const ps = state.actors.get(p.id);
+              if (ps && !ps.dead && Math.hypot(ps.renderX - x, ps.renderZ - z) <= rad) inDanger.add(p.id);
+            }
+          }
+          if (this.opts.zoneLabels && this._activeZoneLabels.length < 7 && abName !== 'Spore Explosion') {
+            this._activeZoneLabels.push({
+              x, y: 0.3, z,
+              text: charging ? `${abName} · ${rad}yd · ${(th - t).toFixed(1)}s` : `${abName}${hitIds.length ? ` · ${hitIds.length} HIT` : ''}`,
+              color: !charging && hitIds.length ? '#f87171' : colCss,
+              isHit: !charging && hitIds.length > 0,
+            });
+          }
+        } else if (shape === 1) {
+          // 90-deg frontal cone
+          if (coi >= this.teleCones.length) continue;
+          const item = this.teleCones[coi++];
+          item.g.visible = true;
+          item.g.position.set(bx, 0.11, bz);
+          item.g.rotation.y = Math.PI / 2 + bf;
+          item.outer.scale.set(rad, 1, rad);
+          item.outer.material.color.setHex(colHex);
+          item.outer.material.opacity = fade * 0.9;
+          item.inner.scale.set(rad * prog, 1, rad * prog);
+          item.inner.material.color.setHex(colHex);
+          item.inner.material.opacity = fade * (flash ? 0.6 : 0.26);
+
+          if (charging) {
+            const fx = Math.cos(-bf), fz = Math.sin(-bf);
+            for (const p of playersList) {
+              const ps = state.actors.get(p.id);
+              if (!ps || ps.dead) continue;
+              const dx = ps.renderX - bx, dz = ps.renderZ - bz;
+              const dist = Math.hypot(dx, dz);
+              if (dist <= rad && dist > 0.1 && (dx * fx + dz * fz) / dist >= 0.707) inDanger.add(p.id);
+            }
+          }
+          if (this.opts.zoneLabels && this._activeZoneLabels.length < 7) {
+            this._activeZoneLabels.push({
+              x: bx + Math.cos(-bf) * (rad * 0.6), y: 0.3, z: bz + Math.sin(-bf) * (rad * 0.6),
+              text: charging ? `${abName} · ${rad}yd cone · ${(th - t).toFixed(1)}s` : `${abName}${hitIds.length ? ` · ${hitIds.length} HIT` : ''}`,
+              color: !charging && hitIds.length ? '#f87171' : colCss,
+              isHit: !charging && hitIds.length > 0,
+            });
+          }
+        } else if (shape === 2 && ss && ts) {
+          // Ground sniper line (e.g. Charged Shot)
+          if (li >= this.teleLines.length) continue;
+          const dx = ts.renderX - bx, dz = ts.renderZ - bz;
+          const len = Math.hypot(dx, dz);
+          if (len < 0.5) continue;
+          const item = this.teleLines[li++];
+          item.g.visible = true;
+          item.g.position.set((bx + ts.renderX) / 2, 0.12, (bz + ts.renderZ) / 2);
+          item.g.rotation.y = Math.atan2(dx, dz);
+          item.outer.scale.set(1.2, 1, len);
+          item.outer.material.color.setHex(colHex);
+          item.outer.material.opacity = fade * 0.28;
+          item.inner.scale.set(1.1 - prog * 0.45, 1, len * prog);
+          item.inner.material.color.setHex(colHex);
+          item.inner.material.opacity = fade * (flash ? 0.85 : 0.48);
+          if (charging) inDanger.add(tid);
+          if (this.opts.zoneLabels && this._activeZoneLabels.length < 7) {
+            this._activeZoneLabels.push({
+              x: (bx + ts.renderX) / 2, y: 0.4, z: (bz + ts.renderZ) / 2,
+              text: charging ? `${abName} · ${(th - t).toFixed(1)}s` : `${abName}${hitIds.length ? ` · ${hitIds.length} HIT` : ''}`,
+              color: '#f87171',
+              isHit: !charging && hitIds.length > 0,
+            });
+          }
+        } else if (shape === 3) {
+          // Expanding raid-wide wave
+          if (wi >= this.teleWaves.length) continue;
+          const m = this.teleWaves[wi++];
+          m.visible = true;
+          m.position.set(bx, 0.11, bz);
+          const curR = charging ? rad * prog : rad * (0.3 + (1 - fade) * 0.9);
+          m.scale.set(Math.max(1.5, curR), Math.max(1.5, curR), 1);
+          m.material.color.setHex(colHex);
+          m.material.opacity = fade * (charging ? 0.72 : 0.55);
+          if (this.opts.zoneLabels && this._activeZoneLabels.length < 7) {
+            this._activeZoneLabels.push({
+              x: bx, y: 0.4, z: bz + Math.min(rad * 0.45, 12),
+              text: charging ? `${abName} (RAID AoE) · ${(th - t).toFixed(1)}s` : `${abName}${hitIds.length ? ` · ${hitIds.length} HIT` : ''}`,
+              color: colCss,
+              isHit: !charging && hitIds.length > 0,
+            });
+          }
+        } else if (shape === 5) {
+          // Spread indicator rings around hit/targeted players (e.g. Ricochet 6 yd)
+          const targets = hitIds.length ? hitIds : (tid > 0 ? [tid] : []);
+          for (const ptid of targets.slice(0, 6)) {
+            if (ci >= this.teleCircles.length) break;
+            const ps = state.actors.get(ptid);
+            if (!ps || ps.dead) continue;
+            const item = this.teleCircles[ci++];
+            item.g.visible = true;
+            item.g.position.set(ps.renderX, 0.095, ps.renderZ);
+            item.outer.scale.set(rad, rad, 1);
+            item.outer.material.color.setHex(colHex);
+            item.outer.material.opacity = fade * 0.65;
+            item.inner.scale.set(rad * prog, rad * prog, 1);
+            item.inner.material.color.setHex(colHex);
+            item.inner.material.opacity = fade * 0.14;
+          }
+        }
+
+        // Track real GOT HIT players right after impact
+        if (!charging && t - th <= 1.35 && hitIds) {
+          for (const pid of hitIds) this._gotHitIds.add(pid);
+        }
+      }
+
+      // Render pulsing warning rings for "Standing in Bad" & bright crimson rings for "GOT HIT!"
+      if (this.opts.warnRings) {
+        const pulse = 1 + Math.sin(this.elapsedAnim * 14) * 0.14;
+        for (const p of playersList) {
+          if (wri >= this.warnRings.length) break;
+          const isHit = this._gotHitIds.has(p.id);
+          const isWarn = !isHit && inDanger.has(p.id);
+          if (!isHit && !isWarn) continue;
+          const ps = state.actors.get(p.id);
+          if (!ps || ps.dead) continue;
+          const m = this.warnRings[wri++];
+          m.visible = true;
+          m.position.set(ps.renderX, 0.15, ps.renderZ);
+          m.material.color.setHex(isHit ? 0xff1e42 : 0xfbbf24);
+          m.material.opacity = isHit ? 0.96 : 0.78;
+          m.scale.set(isHit ? 1.25 : pulse, isHit ? 1.25 : pulse, 1);
+        }
+      }
+
+      hideAll();
+    }
+
     _updateCamera(state, dt) {
       // WASD free-fly pan in screen-relative XZ
       const moveF = (this.keys.has('KeyW') ? 1 : 0) - (this.keys.has('KeyS') ? 1 : 0);
@@ -2014,6 +2349,18 @@
             }
           }
 
+          // Crisp "HIT!" badge directly above debuffs/nameplate right after taking telegraph damage
+          if (this.opts.warnRings && !a.isBoss && this._gotHitIds && this._gotHitIds.has(a.id)) {
+            const hy = pt.y - (s.auras && s.auras.length ? 42 : 23);
+            ctx.font = '900 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillStyle = 'rgba(0,0,0,0.95)';
+            ctx.fillText('HIT!', pt.x + 1, hy + 1);
+            ctx.fillStyle = '#ff3b5c';
+            ctx.fillText('HIT!', pt.x, hy);
+          }
+
           ctx.globalAlpha = s.dead ? 0.48 : 1;
           ctx.font = (a.isBoss || isSel ? '700 ' : '600 ') + (a.isBoss ? '12px' : '10.5px') + ' -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
           ctx.fillStyle = 'rgba(0,0,0,0.88)';
@@ -2088,6 +2435,27 @@
           ctx.textBaseline = 'bottom';
         }
         ctx.globalAlpha = 1;
+      }
+
+      // Danger zone ground labels
+      if (this.opts.zoneLabels && this._activeZoneLabels && this._activeZoneLabels.length > 0) {
+        ctx.font = '800 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const zl of this._activeZoneLabels) {
+          const pt = this._project(zl.x, zl.y, zl.z);
+          if (!pt || pt.x < -80 || pt.x > this.viewW + 80 || pt.y < -30 || pt.y > this.viewH + 30) continue;
+          const tw = ctx.measureText(zl.text).width;
+          const pw = tw + 10;
+          const ph = 15;
+          ctx.fillStyle = 'rgba(9, 13, 20, 0.86)';
+          ctx.fillRect(pt.x - pw / 2, pt.y - ph / 2, pw, ph);
+          ctx.strokeStyle = zl.color;
+          ctx.lineWidth = zl.isHit ? 1.5 : 1;
+          ctx.strokeRect(pt.x - pw / 2, pt.y - ph / 2, pw, ph);
+          ctx.fillStyle = zl.isHit ? '#fecaca' : '#ffffff';
+          ctx.fillText(zl.text, pt.x, pt.y + 0.5);
+        }
       }
 
       // Floating combat numbers
