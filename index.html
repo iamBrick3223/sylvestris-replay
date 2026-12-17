@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sylvestris &amp; Stormwraith · 3D Raid Replay · WoW Forever</title>
+  <title>Hyjal Summit · 3D Raid Replay · WoW Forever</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -29,59 +29,25 @@
           </svg>
         </div>
         <div class="brand-text">
-          <h1 class="brand-title">Sylvestris &amp; Stormwraith</h1>
+          <div class="fight-picker-row">
+            <label for="fight-select" class="sr-only">Choose boss fight</label>
+            <select id="fight-select" class="fight-select" aria-label="Choose boss fight"></select>
+          </div>
           <div class="brand-meta">
-            <span>Hyjal Summit · 20N · Kill</span>
+            <span>Hyjal 20N</span>
             <span class="dot" aria-hidden="true">·</span>
-            <a href="https://forever.warcraftlogs.com/reports/QT87xBgHLcrhd9jP?fight=33" target="_blank" rel="noopener noreferrer">WCL #33</a>
+            <span id="result-badge" class="result-badge down">DOWN</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <a id="wcl-link" href="https://forever.warcraftlogs.com/reports/QT87xBgHLcrhd9jP?fight=33" target="_blank" rel="noopener noreferrer">WCL #33</a>
             <span class="dot" aria-hidden="true">·</span>
             <span id="phase-badge" class="phase-badge phase-1">Phase 1</span>
           </div>
         </div>
       </div>
 
-      <!-- Dual Boss Unit Frames (shared HP pool) -->
-      <section class="boss-frames" aria-label="Boss health and cast bars">
-        <div class="boss-shared-bar-wrap">
-          <div class="boss-pair-labels">
-            <button type="button" class="boss-chip active" id="boss-chip-97" data-select-actor="97">
-              <span class="boss-dot boss-syl"></span>
-              <span>Sylvestris Dusksong</span>
-              <span class="boss-state-tag" id="boss-state-97">Active</span>
-            </button>
-            <div class="boss-shared-nums">
-              <span id="boss-hp-text">1,980,455 / 1,980,455</span>
-              <strong id="boss-hp-pct">100.0%</strong>
-            </div>
-            <button type="button" class="boss-chip" id="boss-chip-96" data-select-actor="96">
-              <span class="boss-state-tag" id="boss-state-96">Elune's Grace</span>
-              <span>Stormwraith</span>
-              <span class="boss-dot boss-sto"></span>
-            </button>
-          </div>
-          <div class="boss-hp-track">
-            <div class="boss-hp-fill" id="boss-hp-fill" style="width: 100%"></div>
-            <div class="boss-hp-tick" style="left: 66.7%" title="Phase 2 (~67%)"></div>
-            <div class="boss-hp-tick" style="left: 33.3%" title="Phase 3 (~33%)"></div>
-          </div>
-          <!-- Dual Boss Target + Cast/Skill Row -->
-          <div class="boss-pair-details">
-            <div class="boss-detail-col" id="boss-detail-97">
-              <button type="button" class="boss-tgt-btn" id="boss-tgt-97" title="Click to inspect target">→ -</button>
-              <div class="boss-mini-cast" id="boss-cast-97">
-                <div class="boss-mini-fill" id="boss-cast-fill-97"></div>
-                <span class="boss-mini-text" id="boss-cast-text-97">Idle</span>
-              </div>
-            </div>
-            <div class="boss-detail-col right" id="boss-detail-96">
-              <div class="boss-mini-cast" id="boss-cast-96">
-                <div class="boss-mini-fill" id="boss-cast-fill-96"></div>
-                <span class="boss-mini-text" id="boss-cast-text-96">Shielded</span>
-              </div>
-              <button type="button" class="boss-tgt-btn" id="boss-tgt-96" title="Click to inspect target">→ -</button>
-            </div>
-          </div>
-        </div>
+      <!-- Dynamic Boss Unit Frames (1, 2 shared, or 3 council bosses) -->
+      <section class="boss-frames" id="boss-frames" aria-label="Boss health and cast bars">
+        <div class="boss-loading">Loading fight data…</div>
       </section>
 
       <!-- Camera presets & utility buttons -->
@@ -127,6 +93,7 @@
     <div id="options-popover" class="options-popover" popover>
       <div class="popover-title">3D &amp; Overlay Layers</div>
       <label class="opt-row"><input type="checkbox" id="opt-nameplates" checked> Floating nameplates</label>
+      <label class="opt-row"><input type="checkbox" id="opt-debuffs" checked> Debuff icons on players</label>
       <label class="opt-row"><input type="checkbox" id="opt-skills" checked> Live spell / skill tags</label>
       <label class="opt-row"><input type="checkbox" id="opt-all-targets" checked> All player target lines</label>
       <label class="opt-row"><input type="checkbox" id="opt-aggro" checked> Boss target lines</label>
@@ -223,7 +190,7 @@
         <div class="tabs-bar" role="tablist" aria-label="Analytics views">
           <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="meters">Meters</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="log">Combat Log</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="deaths">Deaths (6)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="deaths" id="tab-deaths-btn">Deaths (0)</button>
         </div>
 
         <!-- Meters Tab -->
@@ -296,11 +263,7 @@
       </div>
 
       <div class="timeline-wrap">
-        <div class="timeline-phases" aria-hidden="true">
-          <div class="tp-seg p1" id="tp-p1"><span>P1</span></div>
-          <div class="tp-seg p2" id="tp-p2"><span>P2</span></div>
-          <div class="tp-seg p3" id="tp-p3"><span>P3</span></div>
-        </div>
+        <div class="timeline-phases" id="timeline-phases" aria-hidden="true"></div>
         <div class="timeline-markers" id="timeline-markers"></div>
         <input
           type="range"
@@ -358,7 +321,7 @@
   <!-- Three.js 0.147 UMD + OrbitControls (works over both file:// and https://) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="replay-data.js"></script>
+  <script src="fights/index.js"></script>
   <script src="scene.js"></script>
   <script src="app.js"></script>
 </body>

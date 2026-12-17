@@ -221,10 +221,10 @@ a:hover {
   left: 8px;
   right: 8px;
   display: grid;
-  grid-template-columns: auto minmax(320px, 560px) auto;
+  grid-template-columns: minmax(250px, 345px) minmax(320px, 560px) auto;
   align-items: start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
 }
 
@@ -259,20 +259,102 @@ a:hover {
   box-shadow: 0 0 10px rgba(76, 201, 240, 0.25);
 }
 
-.brand-title {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 700;
+.brand-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.fight-picker-row {
+  margin-bottom: 3px;
+}
+.fight-select {
+  width: 100%;
+  max-width: 288px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-gold);
+  background: #0d121a;
   color: var(--text-main);
-  letter-spacing: 0.01em;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fight-select:hover,
+.fight-select:focus-visible {
+  border-color: var(--border-gold-bright);
+}
+.fight-select optgroup {
+  background: #0b0e13;
+  color: var(--border-gold-bright);
+  font-weight: 700;
+}
+.fight-select option {
+  background: #121720;
+  color: var(--text-main);
+  font-weight: 600;
+}
+.result-badge {
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.result-badge.down {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.65);
+  color: #6ee7b7;
+}
+.result-badge.wipe {
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  color: #fca5a5;
+}
+.boss-loading {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding: 10px 0;
+}
+.boss-multi-grid {
+  display: grid;
+  gap: 5px;
+}
+.boss-multi-grid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.boss-card-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.boss-card-mini .boss-hp-track {
+  height: 11px;
+}
+.boss-card-mini .boss-pair-labels {
+  margin-bottom: 1px;
+  gap: 4px;
+}
+.boss-card-mini .boss-chip {
+  font-size: 10px;
+  padding: 1px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.boss-card-mini .boss-shared-nums strong {
+  font-size: 10.5px;
 }
 
 .brand-meta {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
+  gap: 4px;
+  font-size: 10.5px;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .phase-badge {
@@ -689,7 +771,7 @@ kbd {
   background: #0b0e14;
   overflow: hidden;
   text-align: left;
-  height: 35px;
+  height: 33px;
 }
 .rf-card:hover {
   border-color: var(--border-gold-bright);
@@ -727,7 +809,7 @@ kbd {
   font-size: 10.5px;
   font-weight: 700;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.98), 0 0 4px rgba(0, 0, 0, 0.92), 1px 0 1px rgba(0, 0, 0, 0.85), -1px 0 1px rgba(0, 0, 0, 0.85);
 }
 .rf-name {
   overflow: hidden;
@@ -756,10 +838,18 @@ kbd {
   z-index: 2;
 }
 .rf-db-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  border: 1px solid #000;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1.5px solid #ef4444;
+  background: #1a0b12;
+  color: #fff;
+  font-size: 7.5px;
+  font-weight: 900;
+  line-height: 8px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
 }
 
 .rf-res-track {
@@ -1058,7 +1148,7 @@ kbd {
   font-size: 10.5px;
   font-weight: 700;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.98), 0 0 4px rgba(0, 0, 0, 0.92), 1px 0 1px rgba(0, 0, 0, 0.85), -1px 0 1px rgba(0, 0, 0, 0.85);
   font-variant-numeric: tabular-nums;
 }
 .dbm-row.urgent {
@@ -1176,7 +1266,7 @@ kbd {
   font-size: 10.5px;
   font-weight: 600;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.98), 0 0 4px rgba(0, 0, 0, 0.92), 1px 0 1px rgba(0, 0, 0, 0.85), -1px 0 1px rgba(0, 0, 0, 0.85);
   font-variant-numeric: tabular-nums;
 }
 

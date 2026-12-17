@@ -16,28 +16,204 @@
   };
 
   const CLASS_HEX = {
-    Warrior: '#c69b6d',
-    Paladin: '#f48cba',
-    Hunter: '#aad372',
-    Rogue: '#fff468',
-    Priest: '#e8eef5',
-    Shaman: '#2693ff',
-    Mage: '#3fc7eb',
-    Warlock: '#9b9cff',
-    Druid: '#ff7c0a',
-    Boss: '#ef4444',
+    Warrior: '#C69B6D',
+    Paladin: '#F48CBA',
+    Hunter: '#AAD372',
+    Rogue: '#FFF468',
+    Priest: '#FFFFFF',
+    Shaman: '#0070DD',
+    Mage: '#3FC7EB',
+    Warlock: '#8788EE',
+    Druid: '#FF7C0A',
+    Boss: '#EF4444',
   };
 
   const AURA_HEX = {
-    "Ruination": '#ff924c',
-    "Rupture": '#ff595e',
+    "Ruination": '#a855f7',
+    "Rupture": '#ef4444',
     "Rain of Arrows": '#64dfdf',
-    "Storm Leap": '#4cc9f0',
+    "Storm Leap": '#38bdf8',
     "Elune's Grace": '#cbd5e1',
     "Lightning Aura": '#38bdf8',
+    "Entangling Roots": '#34d399',
+    "Wild Slash": '#ef4444',
+    "Heaven's Wrath": '#ffd166',
+    "Mycosis": '#c084fc',
+    "Rotting Breath": '#a3e635',
+    "Putrid Strike": '#ef4444',
+    "Arcane Bloom": '#c084fc',
+    "Curse of the Mountain": '#a855f7',
+    "Chaos Brand": '#fb923c',
+    "Fel Fire": '#22c55e',
+    "Fel Kindling": '#4ade80',
+    "Metamorphosis": '#10b981',
+    "Slow Poison": '#22c55e',
+    "Poison Spear": '#22c55e',
+    "Phasic Rend": '#e879f9',
+    "Dazed": '#fbbf24',
+    "Prismatic Aegis": '#e2e8f0',
   };
 
-  window.WOW_COLORS = { CLASS_COLORS, CLASS_HEX, AURA_HEX };
+  // Classic WoW dispel-type border colours & crisp vector glyph kinds for all hostile debuffs
+  const DEBUFF_META = {
+    "Ruination":             { border: '#a855f7', bg: '#2e1065', fg: '#e9d5ff', glyph: 'curse',  code: 'C' },
+    "Curse of the Mountain": { border: '#a855f7', bg: '#2e1065', fg: '#d8b4fe', glyph: 'curse',  code: 'M' },
+    "Storm Leap":            { border: '#38bdf8', bg: '#0c2d48', fg: '#bae6fd', glyph: 'bolt',   code: 'S' },
+    "Heaven's Wrath":        { border: '#fbbf24', bg: '#451a03', fg: '#fef08a', glyph: 'bolt',   code: 'H' },
+    "Rain of Arrows":        { border: '#64dfdf', bg: '#083344', fg: '#cffafe', glyph: 'arrow',  code: 'A' },
+    "Rupture":               { border: '#ef4444', bg: '#450a0a', fg: '#fecaca', glyph: 'bleed',  code: 'R' },
+    "Wild Slash":            { border: '#ef4444', bg: '#450a0a', fg: '#fca5a5', glyph: 'slash',  code: 'W' },
+    "Putrid Strike":         { border: '#ef4444', bg: '#450a0a', fg: '#fca5a5', glyph: 'bleed',  code: 'P' },
+    "Phasic Rend":           { border: '#e879f9', bg: '#4a044e', fg: '#f5d0fe', glyph: 'slash',  code: 'P' },
+    "Arcane Bloom":          { border: '#c084fc', bg: '#3b0764', fg: '#f3e8ff', glyph: 'orb',    code: 'B' },
+    "Fel Fire":              { border: '#22c55e', bg: '#052e16', fg: '#86efac', glyph: 'flame',  code: 'F' },
+    "Fel Kindling":          { border: '#4ade80', bg: '#052e16', fg: '#bbf7d0', glyph: 'flame',  code: 'K' },
+    "Chaos Brand":           { border: '#fb923c', bg: '#431407', fg: '#fed7aa', glyph: 'flame',  code: 'X' },
+    "Entangling Roots":      { border: '#34d399', bg: '#022c22', fg: '#a7f3d0', glyph: 'vines',  code: 'E' },
+    "Rotting Breath":        { border: '#a3e635', bg: '#1a2e05', fg: '#d9f99d', glyph: 'plague', code: 'D' },
+    "Mycosis":               { border: '#c084fc', bg: '#2e1065', fg: '#d9f99d', glyph: 'plague', code: 'M' },
+    "Slow Poison":           { border: '#22c55e', bg: '#052e16', fg: '#bbf7d0', glyph: 'poison', code: 'P' },
+    "Poison Spear":          { border: '#22c55e', bg: '#052e16', fg: '#bbf7d0', glyph: 'poison', code: 'P' },
+    "Dazed":                 { border: '#fbbf24', bg: '#422006', fg: '#fef08a', glyph: 'stun',   code: '!' },
+  };
+
+  function drawDebuffIcon(ctx, x, y, sz, name, rem, dur) {
+    const meta = DEBUFF_META[name] || { border: '#ef4444', bg: '#3f0d12', fg: '#fecaca', glyph: 'orb', code: '!' };
+    const cx = x + sz / 2;
+    const cy = y + sz / 2;
+    const r = sz * 0.32;
+
+    ctx.save();
+    // Dark square icon backing
+    ctx.fillStyle = meta.bg;
+    ctx.fillRect(x, y, sz, sz);
+
+    // Crisp vector glyph
+    ctx.strokeStyle = meta.fg;
+    ctx.fillStyle = meta.fg;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (meta.glyph === 'bolt') {
+      ctx.beginPath();
+      ctx.moveTo(cx + 1.5, cy - r * 1.15);
+      ctx.lineTo(cx - r * 0.75, cy + 0.5);
+      ctx.lineTo(cx + 0.5, cy + 0.5);
+      ctx.lineTo(cx - 1.5, cy + r * 1.15);
+      ctx.lineTo(cx + r * 0.75, cy - 0.5);
+      ctx.lineTo(cx - 0.5, cy - 0.5);
+      ctx.closePath();
+      ctx.fill();
+    } else if (meta.glyph === 'curse') {
+      // Cursed skull/eye
+      ctx.beginPath();
+      ctx.arc(cx, cy - 0.8, r * 0.85, Math.PI, 0);
+      ctx.lineTo(cx + r * 0.55, cy + r * 0.9);
+      ctx.lineTo(cx - r * 0.55, cy + r * 0.9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = meta.bg;
+      ctx.fillRect(cx - 2.3, cy - 1.6, 1.6, 1.6);
+      ctx.fillRect(cx + 0.7, cy - 1.6, 1.6, 1.6);
+    } else if (meta.glyph === 'arrow') {
+      for (const dx of [-3.2, 0, 3.2]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + dx + 1.2, cy - r);
+        ctx.lineTo(cx + dx - 1.2, cy + r);
+        ctx.stroke();
+      }
+    } else if (meta.glyph === 'bleed' || meta.glyph === 'poison') {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r * 1.15);
+      ctx.quadraticCurveTo(cx + r * 1.1, cy + r * 0.3, cx, cy + r * 1.1);
+      ctx.quadraticCurveTo(cx - r * 1.1, cy + r * 0.3, cx, cy - r * 1.15);
+      ctx.fill();
+    } else if (meta.glyph === 'flame') {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r * 1.2);
+      ctx.quadraticCurveTo(cx + r * 1.15, cy, cx + r * 0.55, cy + r);
+      ctx.quadraticCurveTo(cx, cy + r * 1.25, cx - r * 0.55, cy + r);
+      ctx.quadraticCurveTo(cx - r * 1.15, cy, cx, cy - r * 1.2);
+      ctx.fill();
+    } else if (meta.glyph === 'vines') {
+      ctx.beginPath();
+      ctx.moveTo(cx - r, cy + r); ctx.lineTo(cx + r, cy - r);
+      ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r);
+      ctx.stroke();
+    } else if (meta.glyph === 'slash') {
+      for (const off of [-2.4, 2.4]) {
+        ctx.beginPath();
+        ctx.moveTo(cx - r + off * 0.4, cy - r);
+        ctx.lineTo(cx + r + off * 0.4, cy + r);
+        ctx.stroke();
+      }
+    } else if (meta.glyph === 'plague') {
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * r * 0.58, cy + Math.sin(a) * r * 0.58, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (meta.glyph === 'stun') {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.85, 0, Math.PI * 1.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Arcane star / orb
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle WoW-style radial clock-swipe showing elapsed fraction
+    if (dur > 0.4 && rem >= 0) {
+      const elapsed = Math.max(0, Math.min(1, 1 - rem / dur));
+      if (elapsed > 0.02) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, sz * 0.75, -Math.PI / 2, -Math.PI / 2 + elapsed * Math.PI * 2);
+        ctx.closePath();
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, sz, sz);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, sz * 0.78, -Math.PI / 2, -Math.PI / 2 + elapsed * Math.PI * 2);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Bold WoW dispel-coloured border
+    ctx.strokeStyle = meta.border;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x + 0.8, y + 0.8, sz - 1.6, sz - 1.6);
+
+    // Remaining seconds readout (if <= 30s)
+    if (rem > 0 && rem <= 30) {
+      const txt = rem < 10 ? rem.toFixed(0) : String(Math.ceil(rem));
+      ctx.font = '800 8.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = 'rgba(0,0,0,0.95)';
+      ctx.fillText(txt, x + sz - 1.2, y + sz - 0.5);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(txt, x + sz - 2, y + sz - 1.2);
+    }
+    ctx.restore();
+  }
+
+  window.WOW_COLORS = { CLASS_COLORS, CLASS_HEX, AURA_HEX, DEBUFF_META };
 
   function makeGroundTexture() {
     const size = 1024;
@@ -268,19 +444,28 @@
     const bodyGroup = new THREE.Group();
     root.add(bodyGroup);
 
-    // Base disc
-    const discCol = actor.role === 'tank' ? 0xfbbf24 : actor.role === 'healer' ? 0x34d399 : col;
+    // Base disc in exact official class colour (role stays clear via shield/staff weapon & inner role dot)
     const disc = new THREE.Mesh(
-      new THREE.RingGeometry(0.68, 0.92, 18),
-      new THREE.MeshBasicMaterial({ color: discCol, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
+      new THREE.RingGeometry(0.62, 0.96, 20),
+      new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
     );
     disc.rotation.x = -Math.PI / 2;
     disc.position.y = 0.04;
     root.add(disc);
 
+    if (actor.role === 'tank' || actor.role === 'healer') {
+      const roleTrim = new THREE.Mesh(
+        new THREE.RingGeometry(0.46, 0.58, 16),
+        new THREE.MeshBasicMaterial({ color: actor.role === 'tank' ? 0xfbbf24 : 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      roleTrim.rotation.x = -Math.PI / 2;
+      roleTrim.position.y = 0.05;
+      root.add(roleTrim);
+    }
+
     // Selection halo
     const selRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.05, 1.32, 24),
+      new THREE.RingGeometry(1.08, 1.36, 24),
       new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
     );
     selRing.rotation.x = -Math.PI / 2;
@@ -288,7 +473,14 @@
     selRing.visible = false;
     root.add(selRing);
 
-    const armorMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.25, flatShading: true });
+    const armorMat = new THREE.MeshStandardMaterial({
+      color: col,
+      emissive: col,
+      emissiveIntensity: 0.18,
+      roughness: 0.5,
+      metalness: 0.2,
+      flatShading: true,
+    });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.75, flatShading: true });
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xd8c3a5, roughness: 0.8, flatShading: true });
 
@@ -324,11 +516,14 @@
       bodyGroup.add(pauldron);
     }
 
-    // Head
+    // Head + subtle class-coloured helm/hood cap for easy overview recognition
     const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 0), skinMat);
     head.position.y = isRobe ? 2.42 : 2.18;
     head.castShadow = true;
     bodyGroup.add(head);
+    const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.24, 6), armorMat);
+    helm.position.y = isRobe ? 2.62 : 2.38;
+    bodyGroup.add(helm);
 
     // Role weapon silhouettes
     if (isTank) {
@@ -393,11 +588,12 @@
 
   function buildBossModel(actor) {
     const root = new THREE.Group();
-    const isStorm = actor.id === 96;
+    const kind = actor.modelKind || (actor.id === 96 ? 'hippogryph' : 'archer');
+    const isStorm = kind === 'hippogryph';
     const bodyGroup = new THREE.Group();
     root.add(bodyGroup);
 
-    if (isStorm) {
+    if (kind === 'hippogryph') {
       // Stormwraith: iridescent blue-teal and purple-violet feathered hippogryph with outstretched flapping wings
       const tealMat = new THREE.MeshStandardMaterial({ color: 0x1e6b8a, metalness: 0.35, roughness: 0.42, flatShading: true });
       const violetMat = new THREE.MeshStandardMaterial({ color: 0x5b3a82, metalness: 0.25, roughness: 0.48, flatShading: true });
@@ -492,7 +688,7 @@
       }
       bodyGroup.add(shards);
       bodyGroup.userData.shards = shards;
-    } else {
+    } else if (kind === 'archer') {
       // Sylvestris Dusksong: regal tall Night Elf moon/dark archer with glowing silver crescent bow
       const cloakMat = new THREE.MeshStandardMaterial({ color: 0x3b235a, roughness: 0.65, flatShading: true });
       const silverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.3, flatShading: true });
@@ -541,13 +737,143 @@
       crest.position.set(0, 7.6, 0);
       crest.rotation.z = Math.PI * 0.85;
       bodyGroup.add(crest);
+    } else if (kind === 'treant' || kind === 'fungal') {
+      // Bandalar (emerald ancient treant) or Ancient of Decay (toxic fungal ancient)
+      const isFungal = kind === 'fungal';
+      const barkMat = new THREE.MeshStandardMaterial({ color: isFungal ? 0x3b332e : 0x4a3525, roughness: 0.94, flatShading: true });
+      const crownMat = new THREE.MeshStandardMaterial({
+        color: isFungal ? 0x4d7c0f : 0x1b6b46,
+        emissive: isFungal ? 0x365314 : 0x0b3322,
+        emissiveIntensity: 0.55,
+        roughness: 0.82,
+        flatShading: true,
+      });
+      const glowMat = new THREE.MeshBasicMaterial({ color: isFungal ? 0xa3e635 : 0x34d399 });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 2.35, 5.4, 7), barkMat);
+      trunk.position.y = 2.7;
+      trunk.castShadow = true;
+      bodyGroup.add(trunk);
+      const shoulders = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 0), barkMat);
+      shoulders.scale.set(1.35, 0.9, 1.0);
+      shoulders.position.y = 5.2;
+      shoulders.castShadow = true;
+      bodyGroup.add(shoulders);
+      for (const s of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 3.8, 5), barkMat);
+        arm.position.set(s * 2.45, 3.9, 0.6);
+        arm.rotation.z = s * 0.42;
+        arm.rotation.x = 0.35;
+        bodyGroup.add(arm);
+      }
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.28, 0.35), glowMat);
+      eyes.position.set(0, 5.25, 1.9);
+      bodyGroup.add(eyes);
+      if (isFungal) {
+        // Giant glowing mushroom caps
+        const capMat = new THREE.MeshStandardMaterial({ color: 0x7e22ce, emissive: 0x3b0764, emissiveIntensity: 0.5, roughness: 0.7, flatShading: true });
+        for (const [cx, cy, cz, cr] of [[0, 7.2, 0, 2.7], [-2.1, 6.4, 0.4, 1.6], [2.0, 6.6, -0.3, 1.7]]) {
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(cr, cr * 0.75, 8), capMat);
+          cap.position.set(cx, cy, cz);
+          bodyGroup.add(cap);
+          const spot = new THREE.Mesh(new THREE.OctahedronGeometry(cr * 0.2, 0), glowMat);
+          spot.position.set(cx, cy + cr * 0.2, cz + cr * 0.3);
+          bodyGroup.add(spot);
+        }
+      } else {
+        for (const [cx, cy, cz, cr] of [[0, 7.6, 0, 2.6], [-2.0, 6.8, 0.2, 1.8], [2.0, 6.9, 0.1, 1.8], [0, 8.9, -0.4, 1.7]]) {
+          const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(cr, 0), crownMat);
+          bush.position.set(cx, cy, cz);
+          bodyGroup.add(bush);
+        }
+      }
+    } else if (kind === 'golem') {
+      // Basaltus: massive jagged obsidian/amber stone golem
+      const stone = new THREE.MeshStandardMaterial({ color: 0x3b3836, roughness: 0.88, metalness: 0.2, flatShading: true });
+      const lava = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 0), stone);
+      torso.scale.set(1.25, 1.35, 1.0);
+      torso.position.y = 3.9;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), lava);
+      core.position.set(0, 4.1, 1.75);
+      bodyGroup.add(core);
+      for (const s of [-1, 1]) {
+        const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), stone);
+        fist.position.set(s * 2.9, 2.5, 0.8);
+        bodyGroup.add(fist);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.2, 1.3), stone);
+        leg.position.set(s * 1.1, 1.1, 0);
+        bodyGroup.add(leg);
+      }
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.2), stone);
+      head.position.set(0, 6.5, 0.3);
+      bodyGroup.add(head);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.24, 0.25), lava);
+      visor.position.set(0, 6.55, 0.9);
+      bodyGroup.add(visor);
+    } else if (kind === 'arcane') {
+      // Astraea: hovering astral/arcane sentinel
+      const robe = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.55, flatShading: true });
+      const glow = new THREE.MeshBasicMaterial({ color: 0xc084fc });
+      const body = new THREE.Mesh(new THREE.ConeGeometry(1.65, 5.4, 7), robe);
+      body.position.y = 3.2;
+      body.castShadow = true;
+      bodyGroup.add(body);
+      const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), robe);
+      head.position.y = 6.2;
+      bodyGroup.add(head);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.12, 6, 20), glow);
+      halo.position.set(0, 4.4, -0.4);
+      bodyGroup.add(halo);
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 6.0, 5), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+      staff.position.set(1.65, 3.8, 0.6);
+      bodyGroup.add(staff);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), glow);
+      orb.position.set(1.65, 7.0, 0.6);
+      bodyGroup.add(orb);
+    } else if (kind === 'fel') {
+      // Vaelorian: horned fel warrior with glowing glaives & wings
+      const armor = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.45, roughness: 0.45, flatShading: true });
+      const fel = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.9, 3.6, 6), armor);
+      torso.position.y = 2.9;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.72, 0), armor);
+      head.position.y = 5.4;
+      bodyGroup.add(head);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.18, 0.3), fel);
+      eyes.position.set(0, 5.45, 0.6);
+      bodyGroup.add(eyes);
+      for (const s of [-1, 1]) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.4, 4), armor);
+        horn.position.set(s * 0.5, 6.2, 0.1);
+        horn.rotation.z = -s * 0.5;
+        bodyGroup.add(horn);
+        const wing = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.8, 3), armor);
+        wing.scale.set(0.2, 1.0, 1.1);
+        wing.position.set(s * 2.2, 4.4, -0.9);
+        wing.rotation.z = -s * 0.9;
+        bodyGroup.add(wing);
+        const glaive = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.12, 5, 12, Math.PI), fel);
+        glaive.position.set(s * 1.9, 2.9, 1.2);
+        glaive.rotation.y = Math.PI / 2;
+        bodyGroup.add(glaive);
+      }
+    } else {
+      // Generic guardian fallback
+      const mat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5, flatShading: true });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 5.0, 6), mat);
+      body.position.y = 2.5;
+      bodyGroup.add(body);
     }
 
     // Tactical indicators: Melee hitbox ring (4.5 yd) + 90-deg facing/cleave cone
     const tacticGroup = new THREE.Group();
     root.add(tacticGroup);
 
-    const accentCol = isStorm ? 0x4cc9f0 : 0xc77dff;
+    const accentCol = actor.accent ? new THREE.Color(actor.accent).getHex() : (isStorm ? 0x4cc9f0 : 0xc77dff);
     const hitbox = new THREE.Mesh(
       new THREE.RingGeometry(4.1, 4.5, 42),
       new THREE.MeshBasicMaterial({ color: accentCol, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
@@ -633,6 +959,7 @@
 
       this.opts = {
         nameplates: true,
+        debuffIcons: true,
         skillTags: true,
         fct: true,
         telegraphs: true,
@@ -647,16 +974,46 @@
       this.followId = null;
       this.cameraMode = 'overview';
       this.keys = new Set();
-      this.fcts = []; // active floating combat text items
+      this.fcts = [];
       this.lastClock = performance.now();
       this.elapsedAnim = 0;
 
       this._initThree();
       this._buildEnvironment();
-      this._buildActors();
+      this.actorLayer = new THREE.Group();
+      this.scene.add(this.actorLayer);
+      this.beamLayer = new THREE.Group();
+      this.scene.add(this.beamLayer);
       this._buildHelpersAndPools();
       this._bindEvents();
       this.resize();
+      if (data) this.loadFight(data);
+    }
+
+    loadFight(data) {
+      this.data = data;
+      this.bossIds = data.actors.filter((a) => a.isBoss).map((a) => a.id);
+      this.bossSet = new Set(this.bossIds);
+      this.fcts.length = 0;
+      this.followId = null;
+
+      // Subtle fog/atmosphere tint per encounter
+      const fogColors = {
+        emerald: 0x0d1b18,
+        fungal: 0x131a12,
+        arcane: 0x141224,
+        labyrinth: 0x111a24,
+      };
+      this.scene.fog.color.setHex(fogColors[data.meta.theme] || 0x111a24);
+
+      // Rebuild actors and per-actor target beams
+      while (this.actorLayer.children.length) this.actorLayer.remove(this.actorLayer.children[0]);
+      while (this.beamLayer.children.length) this.beamLayer.remove(this.beamLayer.children[0]);
+      this._buildActors();
+      this._buildTargetBeams();
+
+      const span = Math.max(data.arena.spanX || 65, data.arena.spanZ || 65, 50);
+      this.defaultCamDist = Math.min(115, Math.max(58, span * 0.92));
       this.setCameraPreset('overview');
     }
 
@@ -867,9 +1224,41 @@
       this.hitTargets = [];
       for (const a of this.data.actors) {
         const m = a.isBoss ? buildBossModel(a) : buildPlayerModel(a);
-        this.scene.add(m.root);
+        this.actorLayer.add(m.root);
         this.actorMeshes.set(a.id, m);
         this.hitTargets.push(m.hit);
+      }
+    }
+
+    _buildTargetBeams() {
+      const makeBeam = (col, opacity) => {
+        const m = new THREE.Mesh(
+          this._beamGeom,
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide })
+        );
+        m.frustumCulled = false;
+        m.visible = false;
+        this.beamLayer.add(m);
+        return m;
+      };
+      this.aggroLines = {};
+      this.bossTargetPins = {};
+      for (const bid of this.bossIds) {
+        this.aggroLines[bid] = makeBeam(0xff4d4d, 0.88);
+        const pin = new THREE.Mesh(
+          new THREE.RingGeometry(1.45, 1.9, 20),
+          new THREE.MeshBasicMaterial({ color: 0xff4d4d, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthWrite: false })
+        );
+        pin.rotation.x = -Math.PI / 2;
+        pin.position.y = 0.09;
+        pin.visible = false;
+        this.beamLayer.add(pin);
+        this.bossTargetPins[bid] = pin;
+      }
+      this.playerTargetLines = new Map();
+      for (const a of this.data.actors) {
+        if (a.isBoss) continue;
+        this.playerTargetLines.set(a.id, makeBeam(0xef4444, 0.5));
       }
     }
 
@@ -900,31 +1289,6 @@
         this.scene.add(m);
         return m;
       };
-
-      // Boss target/aggro beams + target marker pins at victim's feet (red = hostile target)
-      this.aggroLines = {};
-      this.bossTargetPins = {};
-      for (const bid of [96, 97]) {
-        const col = 0xff4d4d;
-        this.aggroLines[bid] = makeBeam(col, 0.88);
-
-        const pin = new THREE.Mesh(
-          new THREE.RingGeometry(1.45, 1.9, 20),
-          new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthWrite: false })
-        );
-        pin.rotation.x = -Math.PI / 2;
-        pin.position.y = 0.09;
-        pin.visible = false;
-        this.scene.add(pin);
-        this.bossTargetPins[bid] = pin;
-      }
-
-      // Per-player target beams (red = enemy, green = friendly)
-      this.playerTargetLines = new Map();
-      for (const a of this.data.actors) {
-        if (a.isBoss) continue;
-        this.playerTargetLines.set(a.id, makeBeam(0xef4444, 0.5));
-      }
 
       // Bright thick highlight beam + target reticle for the currently selected actor
       this.selTargetLine = makeBeam(0xff3b3b, 0.96);
@@ -1095,16 +1459,20 @@
       if (preset === 'overview') {
         this.followId = null;
         this.cameraMode = 'overview';
-        this.camera.position.set(0, 62, 72);
+        const d = this.defaultCamDist || 72;
+        this.camera.position.set(0, d * 0.86, d);
         this.controls.target.set(0, 0, 0);
       } else if (preset === 'boss') {
         this.followId = null;
         this.cameraMode = 'boss';
-        if (state && state.actors) {
-          const s97 = state.actors.get(97);
-          const s96 = state.actors.get(96);
-          const tx = ((s97 ? s97.x : 0) + (s96 ? s96.x : 0)) / 2;
-          const tz = ((s97 ? s97.z : 0) + (s96 ? s96.z : 0)) / 2;
+        if (state && state.actors && this.bossIds && this.bossIds.length) {
+          let sx = 0, sz = 0, cnt = 0;
+          for (const bid of this.bossIds) {
+            const bs = state.actors.get(bid);
+            if (bs && !bs.dead) { sx += bs.x; sz += bs.z; cnt++; }
+          }
+          const tx = cnt ? sx / cnt : 0;
+          const tz = cnt ? sz / cnt : 0;
           this.controls.target.set(tx, 2.5, tz);
           this.camera.position.set(tx + 22, 26, tz + 30);
         }
@@ -1155,6 +1523,7 @@
     }
 
     render(state, isPlaying) {
+      if (!this.data || !state) return;
       const now = performance.now();
       const dt = Math.min((now - this.lastClock) / 1000, 0.08);
       this.lastClock = now;
@@ -1203,7 +1572,7 @@
         m.selRing.visible = (a.id === this.selectedId);
 
         if (a.isBoss) {
-          m.tacticGroup.visible = this.opts.hitboxes && !s.shielded;
+          m.tacticGroup.visible = this.opts.hitboxes && !s.shielded && !s.dead;
           m.shieldDome.visible = !!s.shielded;
           if (s.shielded) {
             m.shieldDome.rotation.y = this.elapsedAnim * 0.45;
@@ -1224,9 +1593,9 @@
               m.bodyGroup.userData.shards.rotation.y = this.elapsedAnim * (s.lightningAura ? 3.2 : 1.4);
             }
           }
-          // Subtle kill collapse when boss HP is 0
-          if (state.t >= this.data.meta.duration - 0.15) {
-            m.bodyGroup.rotation.x = Math.min(Math.PI / 2.2, (state.t - (this.data.meta.duration - 0.15)) * 10);
+          // Collapse boss only when dead (kill or mid-fight council boss death)
+          if (s.dead) {
+            m.bodyGroup.rotation.x = Math.PI / 2.2;
             m.bodyGroup.position.y = -1.2;
           } else {
             m.bodyGroup.rotation.x = 0;
@@ -1254,11 +1623,11 @@
           m.lastX = px;
           m.lastZ = pz;
 
-          // Active debuff aura ring
+          // Active debuff aura ring under player's feet
           if (s.auras && s.auras.length > 0 && !s.dead) {
-            const topAura = s.auras[0];
+            const topAura = typeof s.auras[0] === 'string' ? s.auras[0] : s.auras[0].name;
             m.auraRing.visible = true;
-            m.auraRing.material.color.set(AURA_HEX[topAura] || '#ff924c');
+            m.auraRing.material.color.set(AURA_HEX[topAura] || '#ef4444');
             const pulse = 1 + Math.sin(this.elapsedAnim * 7) * 0.1;
             m.auraRing.scale.set(pulse, pulse, 1);
           } else {
@@ -1278,13 +1647,13 @@
 
       // 4. Boss target beams + pins, all-player target beams, and selected actor highlight beam
       const fightActive = state.t < this.data.meta.duration - 0.1;
-      for (const bid of [96, 97]) {
+      for (const bid of this.bossIds) {
         const beam = this.aggroLines[bid];
         const pin = this.bossTargetPins[bid];
         const bs = state.actors.get(bid);
         const tid = bs ? bs.targetId : null;
         const ts = tid != null ? state.actors.get(tid) : null;
-        if (this.opts.aggro && bs && !bs.shielded && ts && !ts.dead && fightActive) {
+        if (this.opts.aggro && bs && !bs.shielded && !bs.dead && ts && !ts.dead && fightActive) {
           this._placeBeam(beam, bs.renderX, 2.6 + bs.renderY, bs.renderZ, ts.renderX, 1.4, ts.renderZ, 0.16);
           pin.visible = true;
           pin.position.set(ts.renderX, 0.09, ts.renderZ);
@@ -1514,6 +1883,13 @@
           // Rupture slash ring
           const u = age / 0.7;
           putRing(ts.renderX, ts.renderZ, 1.2 + u * 2.8, 0xff595e, 1 - u);
+        } else if (kind >= 11 && kind <= 15 && age <= 1.2) {
+          // Generic boss ability AoE rings (11 amber, 12 emerald, 13 toxic lime/spore, 14 violet arcane, 15 red slam)
+          const u = age / 1.2;
+          const cols = { 11: 0xf59e0b, 12: 0x34d399, 13: 0xa3e635, 14: 0xc084fc, 15: 0xff595e };
+          const maxR = kind === 13 ? 4.8 : (kind === 11 ? 9.5 : 6.8);
+          putRing(vx, vz, 1.5 + u * maxR, cols[kind], (1 - u) * 0.85);
+          putDisc(vx, vz, 1.2 + u * (maxR * 0.75), cols[kind], (1 - u) * 0.22);
         }
       }
 
@@ -1562,15 +1938,19 @@
           this.controls.target.add(diff);
           this.camera.position.add(diff);
         }
-      } else if (this.cameraMode === 'boss') {
-        const s97 = state.actors.get(97);
-        const s96 = state.actors.get(96);
-        let tx = 0, tz = 0;
-        if (s97 && s96) {
-          if (s96.shielded) { tx = s97.renderX; tz = s97.renderZ; }
-          else if (s97.shielded) { tx = s96.renderX; tz = s96.renderZ; }
-          else { tx = (s97.renderX + s96.renderX) / 2; tz = (s97.renderZ + s96.renderZ) / 2; }
+      } else if (this.cameraMode === 'boss' && this.bossIds && this.bossIds.length) {
+        let tx = 0, tz = 0, cnt = 0;
+        for (const bid of this.bossIds) {
+          const bs = state.actors.get(bid);
+          if (bs && !bs.dead && !bs.shielded) { tx += bs.renderX; tz += bs.renderZ; cnt++; }
         }
+        if (cnt === 0) {
+          for (const bid of this.bossIds) {
+            const bs = state.actors.get(bid);
+            if (bs) { tx += bs.renderX; tz += bs.renderZ; cnt++; }
+          }
+        }
+        if (cnt > 0) { tx /= cnt; tz /= cnt; }
         const desired = new THREE.Vector3(tx, 2.5, tz);
         const diff = desired.clone().sub(this.controls.target).multiplyScalar(Math.min(1, dt * 3.5));
         this.controls.target.add(diff);
@@ -1609,7 +1989,30 @@
 
           const isSel = a.id === this.selectedId;
           const shortName = a.name.split(' ')[0];
-          const col = a.isBoss ? (a.id === 96 ? '#7dd3fc' : '#e2b8ff') : (CLASS_HEX[a.cls] || '#fff');
+          const col = a.isBoss ? (a.accent || '#e2b8ff') : (CLASS_HEX[a.cls] || '#fff');
+
+          // Crisp WoW-style debuff icons directly above afflicted player's nameplate
+          if (this.opts.debuffIcons && !a.isBoss && !s.dead && s.auras && s.auras.length > 0) {
+            const shown = s.auras.slice(0, 4);
+            const sz = isSel ? 20 : 17;
+            const gap = 2;
+            const totalW = shown.length * sz + (shown.length - 1) * gap;
+            let ix = pt.x - totalW / 2;
+            const iy = pt.y - 20 - sz;
+            for (const au of shown) {
+              drawDebuffIcon(ctx, ix, iy, sz, au.name, au.rem, au.dur);
+              ix += sz + gap;
+            }
+            if (s.auras.length > 4) {
+              ctx.font = '800 9px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillStyle = '#fef08a';
+              ctx.fillText('+' + (s.auras.length - 4), ix + 1, iy + sz / 2);
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+            }
+          }
 
           ctx.globalAlpha = s.dead ? 0.48 : 1;
           ctx.font = (a.isBoss || isSel ? '700 ' : '600 ') + (a.isBoss ? '12px' : '10.5px') + ' -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -1637,7 +2040,7 @@
             if (showTgt) {
               const tName = nameById.get(s.targetId);
               if (tName) {
-                const isFriendly = !a.isBoss && s.targetId !== 96 && s.targetId !== 97;
+                const isFriendly = !a.isBoss && !this.bossSet.has(s.targetId);
                 ctx.textBaseline = 'top';
                 ctx.font = (a.isBoss || isSel ? '700 10px' : '600 9px') + ' -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
                 ctx.fillStyle = 'rgba(0,0,0,0.88)';
