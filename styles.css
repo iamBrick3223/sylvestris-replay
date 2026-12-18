@@ -221,7 +221,7 @@ a:hover {
   left: 8px;
   right: 8px;
   display: grid;
-  grid-template-columns: minmax(240px, 305px) minmax(320px, 1fr) auto;
+  grid-template-columns: minmax(268px, 315px) minmax(260px, 1fr) auto;
   align-items: start;
   justify-content: space-between;
   gap: 8px;
@@ -263,35 +263,63 @@ a:hover {
   min-width: 0;
   flex: 1 1 auto;
 }
-.fight-picker-row {
+.raid-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   margin-bottom: 3px;
 }
+.raid-date-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+}
+.fight-picker-row {
+  margin-bottom: 0;
+}
+.raid-select,
+.date-select,
 .fight-select {
-  width: 100%;
-  max-width: 288px;
-  height: 24px;
+  height: 23px;
   padding: 0 6px;
   border-radius: 4px;
   border: 1px solid var(--border-gold);
   background: #0d121a;
   color: var(--text-main);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
 }
+.raid-select {
+  width: 100%;
+  min-width: 0;
+}
+.date-select {
+  min-width: 112px;
+}
+.fight-select {
+  width: 100%;
+  max-width: 100%;
+}
+.raid-select:hover,
+.raid-select:focus-visible,
+.date-select:hover,
+.date-select:focus-visible,
 .fight-select:hover,
 .fight-select:focus-visible {
   border-color: var(--border-gold-bright);
+}
+.raid-select option,
+.date-select option,
+.fight-select option {
+  background: #121720;
+  color: var(--text-main);
+  font-weight: 600;
 }
 .fight-select optgroup {
   background: #0b0e13;
   color: var(--border-gold-bright);
   font-weight: 700;
-}
-.fight-select option {
-  background: #121720;
-  color: var(--text-main);
-  font-weight: 600;
 }
 .result-badge {
   padding: 1px 5px;
@@ -385,6 +413,8 @@ a:hover {
 /* Boss Frames */
 .boss-frames {
   padding: 6px 10px 7px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .boss-pair-labels {
@@ -393,12 +423,18 @@ a:hover {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 4px;
+  min-width: 0;
 }
 
 .boss-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 2px 6px;
   border-radius: 4px;
   border: 1px solid transparent;
@@ -454,6 +490,8 @@ a:hover {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .boss-shared-nums strong {
   font-size: 13px;
@@ -732,7 +770,7 @@ kbd {
 /* LEFT DRAWER */
 .hud-left {
   position: absolute;
-  top: 70px;
+  top: 96px;
   bottom: 68px;
   left: 8px;
   width: 248px;
@@ -1893,6 +1931,13 @@ dialog.death-dialog::backdrop {
 .recap-table tr.row-abs td.amt { color: #93c5fd; font-weight: 700; }
 .recap-table tr.row-fatal { background: rgba(239, 68, 68, 0.22); }
 
+@media (max-width: 1380px) {
+  .boss-state-tag,
+  .boss-shared-nums > span {
+    display: none;
+  }
+}
+
 /* Narrow desktop / half-screen safety */
 @media (max-width: 1180px) {
   .hud-top {
@@ -1903,7 +1948,9 @@ dialog.death-dialog::backdrop {
     grid-column: 1 / -1;
     order: 3;
   }
-  .hud-left,
+  .hud-left {
+    top: 138px;
+  }
   .hud-right {
     top: 120px;
   }

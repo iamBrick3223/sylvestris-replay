@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hyjal Summit · 3D Raid Replay · WoW Forever</title>
+  <title>GLM Guild · 3D Raid Replay · WoW Forever</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -29,16 +29,24 @@
           </svg>
         </div>
         <div class="brand-text">
-          <div class="fight-picker-row">
-            <label for="fight-select" class="sr-only">Choose boss fight</label>
-            <select id="fight-select" class="fight-select" aria-label="Choose boss fight"></select>
-          </div>
+          <search class="raid-nav" aria-label="Choose raid location, date, and fight">
+            <div class="raid-date-row">
+              <label for="raid-select" class="sr-only">Raid location</label>
+              <select id="raid-select" name="raid" class="raid-select" aria-label="Choose raid location"></select>
+              <label for="date-select" class="sr-only">Raid date</label>
+              <select id="date-select" name="date" class="date-select" aria-label="Choose raid date"></select>
+            </div>
+            <div class="fight-picker-row">
+              <label for="fight-select" class="sr-only">Boss fight</label>
+              <select id="fight-select" name="fight" class="fight-select" aria-label="Choose boss fight"></select>
+            </div>
+          </search>
           <div class="brand-meta">
-            <span>Hyjal 20N</span>
+            <span id="raid-meta-badge">GLM · Hyjal 20N</span>
             <span class="dot" aria-hidden="true">·</span>
             <span id="result-badge" class="result-badge down">DOWN</span>
             <span class="dot" aria-hidden="true">·</span>
-            <a id="wcl-link" href="https://forever.warcraftlogs.com/reports/QT87xBgHLcrhd9jP?fight=33" target="_blank" rel="noopener noreferrer">WCL #33</a>
+            <a id="wcl-link" href="https://forever.warcraftlogs.com/reports/A8ab9VHjtWrghX17?fight=33" target="_blank" rel="noopener noreferrer">WCL #33</a>
             <span class="dot" aria-hidden="true">·</span>
             <span id="phase-badge" class="phase-badge phase-1">Phase 1</span>
           </div>
@@ -55,9 +63,9 @@
         <div class="cam-group" role="group" aria-label="Camera presets">
           <button type="button" class="cam-btn active" data-cam="overview" title="Overview (1)">1</button>
           <button type="button" class="cam-btn" data-cam="boss" title="Boss POV (2)">2</button>
-          <button type="button" class="cam-btn" data-cam="2" title="Follow So Gun - Main Tank (3)">3</button>
-          <button type="button" class="cam-btn" data-cam="19" title="Follow Curry Supersaiyan - Off Tank (4)">4</button>
-          <button type="button" class="cam-btn" data-cam="3" title="Follow Arleo Oo - Stream POV (5)">5</button>
+          <button type="button" class="cam-btn" data-slot="3" data-cam="2" title="Follow Tank (3)">3</button>
+          <button type="button" class="cam-btn" data-slot="4" data-cam="19" title="Follow Off-Tank / Healer (4)">4</button>
+          <button type="button" class="cam-btn" data-slot="5" data-cam="3" title="Follow Healer / DPS (5)">5</button>
         </div>
 
         <label class="range-select-wrap" title="Range ring around selected player">

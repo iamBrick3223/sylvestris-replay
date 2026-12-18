@@ -4,9 +4,23 @@
 
   const INDEX = window.REPLAY_INDEX;
   const { CLASS_HEX, AURA_HEX, DEBUFF_META, CAT_CSS } = window.WOW_COLORS;
-  if (!INDEX || !INDEX.fights || INDEX.fights.length === 0) {
+  if (!INDEX || !INDEX.raids || INDEX.raids.length === 0) {
     document.body.innerHTML = '<div style="padding:32px;color:#fff;font-family:sans-serif">Failed to load fights/index.js.</div>';
     return;
+  }
+
+  // Build lookup tables for Raid -> Date -> Fight
+  const raidByZone = new Map();
+  const dateByReport = new Map();
+  const fightByKey = new Map();
+  for (const r of INDEX.raids) {
+    raidByZone.set(Number(r.zoneId), r);
+    for (const d of r.dates) {
+      dateByReport.set(d.reportCode, { raid: r, dateEntry: d });
+      for (const f of d.fights) {
+        fightByKey.set(f.key, { raid: r, dateEntry: d, fight: f });
+      }
+    }
   }
 
   // Conditionally load Popover polyfill only if unsupported
@@ -30,33 +44,34 @@
     }
   }
 
-  // Fight cache & JSONP loader (works over both file:// and https://)
+  // Fight cache & JSONP loader keyed by `${reportCode}-${fightId}` (works over both file:// and https://)
   const fightCache = new Map();
   const pendingLoads = new Map();
-  window.__registerReplayFight = (id, data) => {
-    fightCache.set(Number(id), data);
-    const waiters = pendingLoads.get(Number(id));
+  window.__registerReplayFight = (key, data) => {
+    key = String(key);
+    fightCache.set(key, data);
+    const waiters = pendingLoads.get(key);
     if (waiters) {
-      pendingLoads.delete(Number(id));
+      pendingLoads.delete(key);
       for (const fn of waiters) fn(data);
     }
   };
 
-  function fetchFightData(id) {
-    id = Number(id);
-    if (fightCache.has(id)) return Promise.resolve(fightCache.get(id));
-    const entry = INDEX.fights.find((f) => f.id === id);
-    if (!entry) return Promise.reject(new Error('Unknown fight ' + id));
-    if (pendingLoads.has(id)) {
-      return new Promise((resolve) => pendingLoads.get(id).push(resolve));
+  function fetchFightData(key) {
+    key = String(key);
+    if (fightCache.has(key)) return Promise.resolve(fightCache.get(key));
+    const rec = fightByKey.get(key);
+    if (!rec) return Promise.reject(new Error('Unknown fight ' + key));
+    if (pendingLoads.has(key)) {
+      return new Promise((resolve) => pendingLoads.get(key).push(resolve));
     }
     return new Promise((resolve, reject) => {
-      pendingLoads.set(id, [resolve]);
+      pendingLoads.set(key, [resolve]);
       const sc = document.createElement('script');
-      sc.src = entry.file;
+      sc.src = rec.fight.file;
       sc.onerror = () => {
-        pendingLoads.delete(id);
-        reject(new Error('Failed to load ' + entry.file));
+        pendingLoads.delete(key);
+        reject(new Error('Failed to load ' + rec.fight.file));
       };
       document.head.appendChild(sc);
     });
@@ -202,10 +217,16 @@
     hud: document.getElementById('hud'),
     unhideBtn: document.getElementById('unhide-hud-btn'),
     hideBtn: document.getElementById('hide-hud-btn'),
+    raidSelect: document.getElementById('raid-select'),
+    dateSelect: document.getElementById('date-select'),
     fightSelect: document.getElementById('fight-select'),
+    raidMetaBadge: document.getElementById('raid-meta-badge'),
     resultBadge: document.getElementById('result-badge'),
     wclLink: document.getElementById('wcl-link'),
     phaseBadge: document.getElementById('phase-badge'),
+    camSlot3: document.querySelector('.cam-btn[data-slot="3"]'),
+    camSlot4: document.querySelector('.cam-btn[data-slot="4"]'),
+    camSlot5: document.querySelector('.cam-btn[data-slot="5"]'),
     bossFrames: document.getElementById('boss-frames'),
     coachBtn: document.getElementById('coach-btn'),
     coachBanner: document.getElementById('coach-banner'),
@@ -273,24 +294,57 @@
     muteBtn: document.getElementById('mute-btn'),
   };
 
-  // Populate Fight Selector dropdown grouped by boss with Down / Wipe labels
-  const grouped = new Map();
-  for (const f of INDEX.fights) {
-    if (!grouped.has(f.bossName)) grouped.set(f.bossName, []);
-    grouped.get(f.bossName).push(f);
-  }
-  for (const [bossName, list] of grouped.entries()) {
-    const og = document.createElement('optgroup');
-    og.label = bossName;
-    for (const f of list) {
+  // Cascading Raid -> Date -> Fight dropdown selectors (atomic replaceChildren)
+  function populateRaidSelect() {
+    const opts = INDEX.raids.map((r) => {
       const opt = document.createElement('option');
-      opt.value = String(f.id);
-      const tag = f.kill ? 'DOWN' : `WIPE ${f.bossPct.toFixed(1)}%`;
-      opt.textContent = `#${f.id} · ${tag} · ${f.durText} (${f.deathCount} deaths)`;
-      og.appendChild(opt);
-    }
-    els.fightSelect.appendChild(og);
+      opt.value = String(r.zoneId);
+      opt.textContent = r.name;
+      return opt;
+    });
+    els.raidSelect.replaceChildren(...opts);
   }
+
+  function populateDateSelect(zoneId) {
+    const raid = raidByZone.get(Number(zoneId)) || INDEX.raids[0];
+    const opts = raid.dates.map((d) => {
+      const opt = document.createElement('option');
+      opt.value = d.reportCode;
+      opt.textContent = `${d.date} · ${d.pullCount}p`;
+      return opt;
+    });
+    els.dateSelect.replaceChildren(...opts);
+    return raid.dates[0] ? raid.dates[0].reportCode : null;
+  }
+
+  function populateFightSelect(reportCode) {
+    const rec = dateByReport.get(reportCode);
+    if (!rec) return null;
+    const grouped = new Map();
+    for (const f of rec.dateEntry.fights) {
+      if (!grouped.has(f.bossName)) grouped.set(f.bossName, []);
+      grouped.get(f.bossName).push(f);
+    }
+    const groups = [];
+    for (const [bossName, list] of grouped.entries()) {
+      const og = document.createElement('optgroup');
+      og.label = bossName;
+      for (const f of list) {
+        const opt = document.createElement('option');
+        opt.value = f.key;
+        const tag = f.kill ? 'DOWN' : `WIPE ${f.bossPct.toFixed(1)}%`;
+        opt.textContent = `#${f.id} · ${tag} · ${f.durText} (${f.deathCount} deaths)`;
+        og.appendChild(opt);
+      }
+      groups.push(og);
+    }
+    els.fightSelect.replaceChildren(...groups);
+    const list = rec.dateEntry.fights;
+    const lastKill = list.findLast((f) => f.kill);
+    return (lastKill || list[list.length - 1] || {}).key || null;
+  }
+
+  populateRaidSelect();
 
   // Dynamic per-fight state
   let DATA = null;
@@ -486,8 +540,18 @@
       deathWindows.set(d.targetId, list);
     }
 
-    // Header metadata
-    els.fightSelect.value = String(data.meta.id);
+    // Sync Raid -> Date -> Fight dropdowns & Header metadata
+    const zoneIdStr = String(data.meta.zoneId || '');
+    if (zoneIdStr && els.raidSelect.value !== zoneIdStr) {
+      els.raidSelect.value = zoneIdStr;
+      populateDateSelect(zoneIdStr);
+    }
+    if (data.meta.reportCode && els.dateSelect.value !== data.meta.reportCode) {
+      els.dateSelect.value = data.meta.reportCode;
+      populateFightSelect(data.meta.reportCode);
+    }
+    els.fightSelect.value = data.meta.key || `${data.meta.reportCode}-${data.meta.id}`;
+    els.raidMetaBadge.textContent = 'GLM · ' + (data.meta.raidShort || data.meta.raidName || 'Raid');
     els.resultBadge.textContent = data.meta.kill ? 'DOWN' : `WIPE ${data.meta.bossPct.toFixed(1)}%`;
     els.resultBadge.className = 'result-badge ' + (data.meta.kill ? 'down' : 'wipe');
     els.wclLink.href = `https://forever.warcraftlogs.com/reports/${data.meta.reportCode}?fight=${data.meta.id}`;
@@ -498,14 +562,46 @@
     lastCoachIdx = -1;
     renderSkillGuide(data);
     renderAvoidable(data);
-    document.title = `${data.meta.short} (${data.meta.statusText}) · Hyjal 3D Replay`;
+    document.title = `${data.meta.short} (${data.meta.statusText}) · ${data.meta.raidName || 'Raid'} · GLM 3D Replay`;
 
-    // Update URL param without reloading
+    // Update URL params without reloading
     try {
       const u = new URL(window.location.href);
+      u.searchParams.set('report', data.meta.reportCode);
       u.searchParams.set('fight', String(data.meta.id));
       window.history.replaceState(null, '', u.toString());
     } catch (_) {}
+
+    // Adaptive YouTube Video button (only shown when this raid night has a synced video)
+    const hasVideo = !!data.meta.videoId;
+    els.ytToggleBtn.hidden = !hasVideo;
+    if (!hasVideo && ytOpen) setYtOpen(false);
+    else if (hasVideo && ytReady && ytPlayer && typeof ytPlayer.getVideoData === 'function') {
+      const vd = ytPlayer.getVideoData();
+      if (vd && vd.video_id && vd.video_id !== data.meta.videoId && ytPlayer.cueVideoById) {
+        ytPlayer.cueVideoById(data.meta.videoId, videoOffset);
+      }
+    }
+
+    // Dynamic camera preset buttons 3 / 4 / 5 per roster
+    const p3 = players.find((p) => p.name === 'So Gun' && p.role === 'tank') || players.find((p) => p.role === 'tank') || players[0];
+    const p4 = players.find((p) => p.name === 'Curry Supersaiyan' && p.id !== (p3 && p3.id))
+      || players.find((p) => p.role === 'tank' && p.id !== (p3 && p3.id))
+      || players.find((p) => p.role === 'healer' && p.id !== (p3 && p3.id))
+      || players.find((p) => p.id !== (p3 && p3.id));
+    const p5 = players.find((p) => p.name === 'Arleo Oo' && p.id !== (p3 && p3.id) && p.id !== (p4 && p4.id))
+      || players.find((p) => p.role === 'healer' && p.id !== (p3 && p3.id) && p.id !== (p4 && p4.id))
+      || players.find((p) => p.id !== (p3 && p3.id) && p.id !== (p4 && p4.id));
+    for (const [btn, plr, slotNum] of [[els.camSlot3, p3, 3], [els.camSlot4, p4, 4], [els.camSlot5, p5, 5]]) {
+      if (!btn) continue;
+      if (plr) {
+        btn.hidden = false;
+        btn.dataset.cam = String(plr.id);
+        btn.title = `Follow ${plr.name} (${plr.role.toUpperCase()}) (${slotNum})`;
+      } else {
+        btn.hidden = true;
+      }
+    }
 
     // Build dynamic boss frames
     buildBossFramesDOM();
@@ -609,7 +705,8 @@
     }
 
     // Reset selection & 3D scene
-    selectedId = actorById.has(2) ? 2 : (players[0] ? players[0].id : data.actors[0].id);
+    const mainTank = players.find((p) => p.role === 'tank') || players[0] || data.actors[0];
+    selectedId = mainTank ? mainTank.id : 1;
     followId = null;
     els.calloutToast.hidden = true;
     scene.loadFight(data);
@@ -708,17 +805,28 @@
     els.coachTipZh.textContent = tipZh;
   }
 
-  async function loadFightById(id) {
-    els.bossFrames.innerHTML = '<div class="boss-loading">Loading fight #' + id + '…</div>';
+  async function loadFightByKey(key) {
+    const rec = fightByKey.get(String(key));
+    const disp = rec ? `#${rec.fight.id} (${rec.raid.shortName})` : key;
+    els.bossFrames.innerHTML = '<div class="boss-loading">Loading ' + escHtml(disp) + '…</div>';
     try {
-      const data = await fetchFightData(id);
+      const data = await fetchFightData(key);
       activateFight(data);
     } catch (err) {
       els.bossFrames.innerHTML = '<div class="boss-loading" style="color:#f87171">' + escHtml(err.message) + '</div>';
     }
   }
 
-  els.fightSelect.addEventListener('change', (e) => loadFightById(Number(e.target.value)));
+  els.raidSelect.addEventListener('change', (e) => {
+    const reportCode = populateDateSelect(Number(e.target.value));
+    const fkey = reportCode ? populateFightSelect(reportCode) : null;
+    if (fkey) loadFightByKey(fkey);
+  });
+  els.dateSelect.addEventListener('change', (e) => {
+    const fkey = populateFightSelect(e.target.value);
+    if (fkey) loadFightByKey(fkey);
+  });
+  els.fightSelect.addEventListener('change', (e) => loadFightByKey(e.target.value));
 
   function openDeathRecap(d) {
     activeDeathRecap = d;
@@ -780,14 +888,14 @@
   // YouTube IFrame API sync
   function updateYtOffsetLabel() {
     els.ytOffsetVal.textContent = fmtHMS(videoOffset);
-    const vid = DATA ? DATA.meta.videoId : 'oz-zM1LpyiI';
+    const vid = (DATA && DATA.meta.videoId) || 'oz-zM1LpyiI';
     els.ytExtLink.href = `https://www.youtube.com/watch?v=${vid}&t=${Math.max(0, Math.floor(videoOffset + currentTime))}s`;
   }
   function ensureYtLoaded() {
     if (ytPlayer || document.getElementById('yt-api-script')) return;
     window.onYouTubeIframeAPIReady = () => {
       ytPlayer = new window.YT.Player('yt-player', {
-        videoId: DATA ? DATA.meta.videoId : 'oz-zM1LpyiI',
+        videoId: (DATA && DATA.meta.videoId) || 'oz-zM1LpyiI',
         playerVars: { start: Math.floor(videoOffset + currentTime), rel: 0, modestbranding: 1, playsinline: 1 },
         events: { onReady: () => { ytReady = true; syncYt(true); } },
       });
@@ -1002,9 +1110,9 @@
     else if (e.code === 'KeyM') toggleMute();
     else if (e.key === '1') document.querySelector('.cam-btn[data-cam="overview"]').click();
     else if (e.key === '2') document.querySelector('.cam-btn[data-cam="boss"]').click();
-    else if (e.key === '3') document.querySelector('.cam-btn[data-cam="2"]').click();
-    else if (e.key === '4') document.querySelector('.cam-btn[data-cam="19"]').click();
-    else if (e.key === '5') document.querySelector('.cam-btn[data-cam="3"]').click();
+    else if (e.key === '3' && els.camSlot3 && !els.camSlot3.hidden) els.camSlot3.click();
+    else if (e.key === '4' && els.camSlot4 && !els.camSlot4.hidden) els.camSlot4.click();
+    else if (e.key === '5' && els.camSlot5 && !els.camSlot5.hidden) els.camSlot5.click();
   });
 
   function evaluateState(t) {
@@ -1435,11 +1543,31 @@
   }
   requestAnimationFrame(tick);
 
-  // Initial load from ?fight= query param (default: 33)
-  let initId = INDEX.defaultFightId || INDEX.fights[0].id;
+  // Initial load from ?report=&fight= query params (default: latest Hyjal kill)
+  let initKey = INDEX.defaultKey;
+  if (!fightByKey.has(initKey)) {
+    const firstFight = INDEX.raids[0]?.dates[0]?.fights[0];
+    initKey = firstFight ? firstFight.key : '';
+  }
   try {
-    const q = new URLSearchParams(window.location.search).get('fight');
-    if (q && INDEX.fights.some((f) => String(f.id) === q)) initId = Number(q);
+    const params = new URLSearchParams(window.location.search);
+    const qRep = params.get('report');
+    const qFight = params.get('fight');
+    if (qRep && qFight && fightByKey.has(`${qRep}-${qFight}`)) {
+      initKey = `${qRep}-${qFight}`;
+    } else if (qFight) {
+      for (const k of fightByKey.keys()) {
+        if (k.endsWith('-' + qFight)) { initKey = k; break; }
+      }
+    }
   } catch (_) {}
-  loadFightById(initId);
+  const initRec = fightByKey.get(initKey);
+  if (initRec) {
+    els.raidSelect.value = String(initRec.raid.zoneId);
+    populateDateSelect(initRec.raid.zoneId);
+    els.dateSelect.value = initRec.dateEntry.reportCode;
+    populateFightSelect(initRec.dateEntry.reportCode);
+    els.fightSelect.value = initKey;
+    loadFightByKey(initKey);
+  }
 })();

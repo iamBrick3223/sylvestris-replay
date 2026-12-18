@@ -52,6 +52,17 @@
     "Phasic Rend": '#e879f9',
     "Dazed": '#fbbf24',
     "Prismatic Aegis": '#e2e8f0',
+    "Blizzard": '#38bdf8',
+    "Bitter Cold": '#7dd3fc',
+    "Snowdrift": '#93c5fd',
+    "Ruinous Blight": '#c084fc',
+    "Fixate": '#f87171',
+    "Coiled Gallows": '#e879f9',
+    "Geode Pulse": '#d946ef',
+    "Unstable Amethyst": '#a855f7',
+    "Jagged Wounds": '#ef4444',
+    "Curative Spores": '#4ade80',
+    "Amethyst Attunement": '#c084fc',
   };
 
   // Classic WoW dispel-type border colours & crisp vector glyph kinds for all hostile debuffs
@@ -75,6 +86,16 @@
     "Slow Poison":           { border: '#22c55e', bg: '#052e16', fg: '#bbf7d0', glyph: 'poison', code: 'P' },
     "Poison Spear":          { border: '#22c55e', bg: '#052e16', fg: '#bbf7d0', glyph: 'poison', code: 'P' },
     "Dazed":                 { border: '#fbbf24', bg: '#422006', fg: '#fef08a', glyph: 'stun',   code: '!' },
+    "Blizzard":              { border: '#38bdf8', bg: '#082f49', fg: '#bae6fd', glyph: 'bolt',   code: 'Z' },
+    "Bitter Cold":           { border: '#7dd3fc', bg: '#0c4a6e', fg: '#e0f2fe', glyph: 'orb',    code: 'B' },
+    "Snowdrift":             { border: '#93c5fd', bg: '#172554', fg: '#dbeafe', glyph: 'stun',   code: 'S' },
+    "Ruinous Blight":        { border: '#c084fc', bg: '#2e1065', fg: '#e9d5ff', glyph: 'plague', code: 'B' },
+    "Fixate":                { border: '#f87171', bg: '#450a0a', fg: '#fecaca', glyph: 'arrow',  code: 'F' },
+    "Coiled Gallows":        { border: '#e879f9', bg: '#4a044e', fg: '#f5d0fe', glyph: 'vines',  code: 'W' },
+    "Geode Pulse":           { border: '#d946ef', bg: '#4a044e', fg: '#f5d0fe', glyph: 'orb',    code: 'G' },
+    "Unstable Amethyst":     { border: '#a855f7', bg: '#2e1065', fg: '#e9d5ff', glyph: 'curse',  code: 'U' },
+    "Jagged Wounds":         { border: '#ef4444', bg: '#450a0a', fg: '#fca5a5', glyph: 'bleed',  code: 'J' },
+    "Curative Spores":       { border: '#4ade80', bg: '#052e16', fg: '#bbf7d0', glyph: 'plague', code: 'C' },
   };
 
   function drawDebuffIcon(ctx, x, y, sz, name, rem, dur) {
@@ -311,6 +332,83 @@
     );
   }
 
+  function makeCavernGroundTexture() {
+    const size = 1024;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+
+    const bg = ctx.createRadialGradient(size / 2, size / 2, 50, size / 2, size / 2, size * 0.56);
+    bg.addColorStop(0.0, '#2a2638');
+    bg.addColorStop(0.42, '#1f2030');
+    bg.addColorStop(0.75, '#151824');
+    bg.addColorStop(1.0, '#0c0f18');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+
+    let seed = 8801;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 3800; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const r = 1 + rand() * 3.5;
+      const tone = rand();
+      if (tone < 0.45) ctx.fillStyle = 'rgba(15, 16, 28, 0.34)';
+      else if (tone < 0.8) ctx.fillStyle = 'rgba(72, 62, 108, 0.16)';
+      else ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subterranean crystal cracks radiating lightly
+    ctx.save();
+    ctx.translate(size / 2, size / 2);
+    ctx.strokeStyle = 'rgba(168, 85, 247, 0.13)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 126, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.10)';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 + 0.15;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 90, Math.sin(a) * 90);
+      ctx.lineTo(Math.cos(a) * 260, Math.sin(a) * 260);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function makeCavernSkyDome() {
+    const c = document.createElement('canvas');
+    c.width = 32;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0.0, '#04050a');
+    g.addColorStop(0.4, '#0c0b18');
+    g.addColorStop(0.7, '#151226');
+    g.addColorStop(1.0, '#0a0b14');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 32, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return new THREE.Mesh(
+      new THREE.SphereGeometry(280, 20, 16),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, fog: false })
+    );
+  }
+
   function buildPineTree(scale, rand) {
     const g = new THREE.Group();
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.95, flatShading: true });
@@ -439,6 +537,51 @@
     }
     g.position.set(0, -2, -138);
     return g;
+  }
+
+  function buildStalagmiteCluster(scale, isFrost, rand) {
+    const g = new THREE.Group();
+    const slate = new THREE.MeshStandardMaterial({ color: 0x2a2b38, roughness: 0.92, flatShading: true });
+    const crystal = new THREE.MeshStandardMaterial({
+      color: isFrost ? 0x38bdf8 : 0xa855f7,
+      emissive: isFrost ? 0x0c4a6e : 0x581c87,
+      emissiveIntensity: 0.55,
+      roughness: 0.35,
+      flatShading: true,
+    });
+    const spires = 3 + Math.floor(rand() * 3);
+    for (let i = 0; i < spires; i++) {
+      const h = (3.5 + rand() * 5.5) * scale;
+      const r = (0.7 + rand() * 0.9) * scale;
+      const mat = i === 0 ? crystal : slate;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), mat);
+      cone.position.set((rand() - 0.5) * 2.2 * scale, h / 2, (rand() - 0.5) * 2.2 * scale);
+      cone.rotation.z = (rand() - 0.5) * 0.28;
+      cone.rotation.x = (rand() - 0.5) * 0.28;
+      cone.castShadow = true;
+      g.add(cone);
+    }
+    return g;
+  }
+
+  function buildCrystalBrazier(x, z, col = 0xa855f7) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x252433, metalness: 0.4, roughness: 0.7, flatShading: true });
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.1, 1.8, 6), baseMat);
+    stand.position.y = 0.9;
+    g.add(stand);
+    const gem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.95, 0),
+      new THREE.MeshBasicMaterial({ color: col })
+    );
+    gem.scale.set(0.75, 1.45, 0.75);
+    gem.position.y = 2.85;
+    g.add(gem);
+    const light = new THREE.PointLight(col, 2.1, 30, 1.8);
+    light.position.y = 3.2;
+    g.add(light);
+    return { group: g, flame: gem, light };
   }
 
   function buildPlayerModel(actor) {
@@ -591,7 +734,7 @@
 
   function buildBossModel(actor) {
     const root = new THREE.Group();
-    const kind = actor.modelKind || (actor.id === 96 ? 'hippogryph' : 'archer');
+    const kind = actor.modelKind || 'guardian';
     const isStorm = kind === 'hippogryph';
     const bodyGroup = new THREE.Group();
     root.add(bodyGroup);
@@ -1336,6 +1479,219 @@
       bodyGroup.userData.metaGroup = metaGroup;
       bodyGroup.userData.metaLeftWing = mLeftWing;
       bodyGroup.userData.metaRightWing = mRightWing;
+    } else if (kind === 'yeti') {
+      // Chillhowl: hunched frost yeti / ice-behemoth with frozen spine spikes, horned brow & heavy clawed frost fists
+      const furMat = new THREE.MeshStandardMaterial({ color: 0xcbe3f5, roughness: 0.85, flatShading: true });
+      const bellyMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88, flatShading: true });
+      const iceMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.55, roughness: 0.35, flatShading: true });
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, flatShading: true });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+
+      for (const s of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 2.1, 6), bellyMat);
+        leg.position.set(s * 1.15, 1.05, -0.1);
+        leg.castShadow = true;
+        bodyGroup.add(leg);
+      }
+      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 0), furMat);
+      torso.scale.set(1.25, 1.18, 1.12);
+      torso.position.set(0, 3.6, 0.1);
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const chest = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 0), bellyMat);
+      chest.scale.set(1.1, 1.05, 0.7);
+      chest.position.set(0, 3.55, 1.55);
+      bodyGroup.add(chest);
+
+      // Jagged dorsal ice plates
+      for (let i = 0; i < 4; i++) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.42 - i * 0.05, 1.5 - i * 0.15, 5), iceMat);
+        spike.position.set(0, 5.45 - i * 0.75, -1.35 - i * 0.15);
+        spike.rotation.x = -0.7;
+        bodyGroup.add(spike);
+      }
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), furMat);
+      head.position.set(0, 5.45, 1.35);
+      bodyGroup.add(head);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.65, 0.75), bellyMat);
+      snout.position.set(0, 5.2, 2.05);
+      bodyGroup.add(snout);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.2, 0.25), eyeMat);
+      eyes.position.set(0, 5.65, 2.25);
+      bodyGroup.add(eyes);
+
+      for (const s of [-1, 1]) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.45, 5), hornMat);
+        horn.position.set(s * 0.9, 6.25, 1.25);
+        horn.rotation.z = -s * 0.75;
+        horn.rotation.x = 0.45;
+        bodyGroup.add(horn);
+      }
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-2.55, 4.75, 0.25);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(2.55, 4.75, 0.25);
+      for (const [ag, s] of [[leftArm, -1], [rightArm, 1]]) {
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 2.5, 6), furMat);
+        upper.position.set(s * 0.25, -1.2, 0.35);
+        upper.rotation.x = 0.25;
+        upper.castShadow = true;
+        ag.add(upper);
+        const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), bellyMat);
+        fist.position.set(s * 0.35, -2.55, 0.85);
+        ag.add(fist);
+        const iceClaw = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.95, 4), iceMat);
+        iceClaw.rotation.x = Math.PI / 2;
+        iceClaw.position.set(s * 0.35, -2.6, 1.75);
+        ag.add(iceClaw);
+      }
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+    } else if (kind === 'spider') {
+      // Khalith the Dreadspinner / Broodweaver Arrax: low-poly 8-legged subterranean brood spider
+      const chitinMat = new THREE.MeshStandardMaterial({ color: 0x241638, roughness: 0.55, metalness: 0.32, flatShading: true });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x150d24, roughness: 0.7, flatShading: true });
+      const accentHex = actor.accent ? new THREE.Color(actor.accent).getHex() : 0xa855f7;
+      const blightMat = new THREE.MeshBasicMaterial({ color: accentHex });
+      const fangMat = new THREE.MeshStandardMaterial({ color: 0xa3e635, emissive: 0x3f6212, emissiveIntensity: 0.5, roughness: 0.4, flatShading: true });
+
+      // Cephalothorax & glowing venomous abdomen
+      const ceph = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 0), chitinMat);
+      ceph.scale.set(1.1, 0.75, 1.25);
+      ceph.position.set(0, 2.25, 0.95);
+      ceph.castShadow = true;
+      bodyGroup.add(ceph);
+
+      const abd = new THREE.Mesh(new THREE.DodecahedronGeometry(2.05, 0), darkMat);
+      abd.scale.set(1.15, 0.92, 1.48);
+      abd.position.set(0, 2.75, -1.75);
+      abd.castShadow = true;
+      bodyGroup.add(abd);
+
+      // Glowing blight sacs across the abdomen
+      for (const [bx, by, bz, br] of [[0, 3.9, -1.5, 0.45], [-0.85, 3.45, -2.05, 0.34], [0.85, 3.45, -2.05, 0.34], [0, 3.35, -2.85, 0.36]]) {
+        const sac = new THREE.Mesh(new THREE.OctahedronGeometry(br, 0), blightMat);
+        sac.position.set(bx, by, bz);
+        bodyGroup.add(sac);
+      }
+
+      // 6 spider eyes & curved venomous mandibles
+      for (const ex of [-0.48, 0, 0.48]) {
+        const e1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), blightMat);
+        e1.position.set(ex, 2.55, 2.45 - Math.abs(ex) * 0.3);
+        bodyGroup.add(e1);
+        const e2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), fangMat);
+        e2.position.set(ex * 0.75, 2.82, 2.35);
+        bodyGroup.add(e2);
+      }
+      for (const s of [-1, 1]) {
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.15, 4), fangMat);
+        fang.position.set(s * 0.48, 1.75, 2.55);
+        fang.rotation.x = Math.PI * 0.78;
+        fang.rotation.z = -s * 0.25;
+        bodyGroup.add(fang);
+      }
+
+      // 8 articulated spider legs
+      const legs = [];
+      const legOffsets = [-0.55, 0.15, 0.85, 1.55];
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 4; i++) {
+          const lg = new THREE.Group();
+          lg.position.set(s * 1.15, 2.25, legOffsets[i] - 0.35);
+          lg.rotation.y = s * ((i - 1.5) * 0.32);
+
+          const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 2.0, 4), chitinMat);
+          femur.position.set(s * 0.9, 0.75, 0);
+          femur.rotation.z = -s * 0.85;
+          femur.castShadow = true;
+          lg.add(femur);
+
+          const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.06, 2.6, 4), darkMat);
+          tibia.position.set(s * 2.05, -0.35, 0);
+          tibia.rotation.z = s * 0.25;
+          tibia.castShadow = true;
+          lg.add(tibia);
+
+          bodyGroup.add(lg);
+          legs.push({ group: lg, side: s, idx: i });
+        }
+      }
+      bodyGroup.userData.spiderLegs = legs;
+    } else if (kind === 'crystal') {
+      // Amethrax: towering obsidian & glowing amethyst crystal elemental with floating crystal shards
+      const obsiMat = new THREE.MeshStandardMaterial({ color: 0x1e1b2e, metalness: 0.42, roughness: 0.45, flatShading: true });
+      const gemMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x6b21a8, emissiveIntensity: 0.65, roughness: 0.28, flatShading: true });
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.1, 2.2, 6), obsiMat);
+      base.position.y = 1.1;
+      base.castShadow = true;
+      bodyGroup.add(base);
+
+      const torso = new THREE.Mesh(new THREE.OctahedronGeometry(2.1, 0), obsiMat);
+      torso.scale.set(1.25, 1.35, 0.95);
+      torso.position.set(0, 4.1, 0);
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), coreMat);
+      core.scale.set(0.85, 1.15, 0.85);
+      core.position.set(0, 4.15, 1.45);
+      bodyGroup.add(core);
+
+      // Crown & shoulder amethyst spires
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.9, 5), gemMat);
+        spire.position.set(Math.cos(a) * 0.72, 6.75, Math.sin(a) * 0.72);
+        spire.rotation.z = -Math.cos(a) * 0.3;
+        spire.rotation.x = Math.sin(a) * 0.3;
+        bodyGroup.add(spire);
+      }
+
+      const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), obsiMat);
+      head.position.set(0, 5.95, 0.55);
+      bodyGroup.add(head);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.35), coreMat);
+      visor.position.set(0, 6.0, 1.25);
+      bodyGroup.add(visor);
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-2.65, 4.95, 0.1);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(2.65, 4.95, 0.1);
+      for (const [ag, s] of [[leftArm, -1], [rightArm, 1]]) {
+        const sh = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.9, 5), gemMat);
+        sh.rotation.z = -s * 0.65;
+        sh.position.set(s * 0.3, 0.4, 0);
+        ag.add(sh);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.75, 2.5, 6), obsiMat);
+        arm.position.set(s * 0.25, -1.2, 0.2);
+        ag.add(arm);
+        const fist = new THREE.Mesh(new THREE.OctahedronGeometry(1.0, 0), gemMat);
+        fist.position.set(s * 0.3, -2.6, 0.45);
+        ag.add(fist);
+      }
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+
+      const shards = new THREE.Group();
+      shards.position.y = 4.2;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), coreMat);
+        sh.scale.set(0.65, 1.65, 0.65);
+        sh.position.set(Math.cos(a) * 3.4, (i % 2 === 0 ? 0.5 : -0.5), Math.sin(a) * 3.4);
+        shards.add(sh);
+      }
+      bodyGroup.add(shards);
+      bodyGroup.userData.shards = shards;
     } else {
       const mat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5, flatShading: true });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 5.0, 6), mat);
@@ -1479,8 +1835,25 @@
         fungal: 0x131a12,
         arcane: 0x141224,
         labyrinth: 0x111a24,
+        frostcave: 0x0b1624,
+        webcave: 0x120d1e,
+        amethyst: 0x160d24,
       };
       this.scene.fog.color.setHex(fogColors[data.meta.theme] || 0x111a24);
+
+      // Switch sky, ground texture & perimeter props between Hyjal Summit and Barrow Deeps
+      const isBarrow = data.meta.zoneId === 3003 || data.meta.theme === 'frostcave' || data.meta.theme === 'webcave' || data.meta.theme === 'amethyst';
+      this.hyjalEnvGroup.visible = !isBarrow;
+      this.barrowEnvGroup.visible = isBarrow;
+      this.hyjalSky.visible = !isBarrow;
+      this.barrowSky.visible = isBarrow;
+      this.groundMesh.material.map = isBarrow ? this.barrowGroundTex : this.hyjalGroundTex;
+      this.groundMesh.material.needsUpdate = true;
+
+      this.stormBossId = (data.actors.find((a) => a.isBoss && a.modelKind === 'hippogryph') || {}).id ?? null;
+      this.archerBossId = (data.actors.find((a) => a.isBoss && a.modelKind === 'archer') || {}).id ?? null;
+      this.golemBossId = (data.actors.find((a) => a.isBoss && a.modelKind === 'golem') || {}).id ?? null;
+      this.yetiBossId = (data.actors.find((a) => a.isBoss && a.modelKind === 'yeti') || {}).id ?? null;
 
       // Rebuild actors and per-actor target beams
       while (this.actorLayer.children.length) this.actorLayer.remove(this.actorLayer.children[0]);
@@ -1489,7 +1862,32 @@
       this._buildTargetBeams();
 
       const span = Math.max(data.arena.spanX || 65, data.arena.spanZ || 65, 50);
-      this.defaultCamDist = Math.min(115, Math.max(58, span * 0.92));
+      this.defaultCamDist = Math.min(142, Math.max(56, span * 0.92));
+
+      // Keep perimeter trees/stalagmites/arches outside large roaming arenas
+      const envScale = Math.max(1.0, span / 86);
+      this.hyjalEnvGroup.scale.setScalar(envScale);
+      this.barrowEnvGroup.scale.setScalar(envScale);
+      this.groundMesh.scale.setScalar(Math.max(1.0, envScale));
+      this.gridGroup.scale.setScalar(Math.max(1.0, envScale));
+
+      // Centre overview camera on the fight-wide boss centroid (falls back to all actors)
+      let cxSum = 0, czSum = 0, cCount = 0;
+      for (const a of data.actors) {
+        if (a.isBoss && a.pos && a.pos.length >= 4) {
+          for (let i = 1; i < a.pos.length; i += 4) {
+            cxSum += a.pos[i];
+            czSum += a.pos[i + 1];
+            cCount++;
+          }
+        }
+      }
+      if (cCount === 0) {
+        for (const a of data.actors) {
+          if (a.pos && a.pos.length >= 3) { cxSum += a.pos[1]; czSum += a.pos[2]; cCount++; }
+        }
+      }
+      this.overviewCenter = cCount > 0 ? { x: cxSum / cCount, z: czSum / cCount } : { x: 0, z: 0 };
       this.setCameraPreset('overview');
     }
 
@@ -1512,7 +1910,7 @@
       this.controls.maxPolarAngle = Math.PI * 0.465;
       this.controls.minPolarAngle = 0.14;
       this.controls.minDistance = 12;
-      this.controls.maxDistance = 145;
+      this.controls.maxDistance = 185;
       this.controls.screenSpacePanning = false;
 
       // Twilight Mount Hyjal lighting
@@ -1543,15 +1941,21 @@
     }
 
     _buildEnvironment() {
-      this.scene.add(makeSkyDome());
+      this.hyjalSky = makeSkyDome();
+      this.scene.add(this.hyjalSky);
+      this.barrowSky = makeCavernSkyDome();
+      this.barrowSky.visible = false;
+      this.scene.add(this.barrowSky);
 
-      const ground = new THREE.Mesh(
+      this.hyjalGroundTex = makeGroundTexture();
+      this.barrowGroundTex = makeCavernGroundTexture();
+      this.groundMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(190, 190),
-        new THREE.MeshStandardMaterial({ map: makeGroundTexture(), roughness: 0.94, metalness: 0.02 })
+        new THREE.MeshStandardMaterial({ map: this.hyjalGroundTex, roughness: 0.94, metalness: 0.02 })
       );
-      ground.rotation.x = -Math.PI / 2;
-      ground.receiveShadow = true;
-      this.scene.add(ground);
+      this.groundMesh.rotation.x = -Math.PI / 2;
+      this.groundMesh.receiveShadow = true;
+      this.scene.add(this.groundMesh);
 
       // Toggleable tactical yard grid & concentric distance rings (10, 20, 30, 40 yd)
       this.gridGroup = new THREE.Group();
@@ -1572,8 +1976,12 @@
       }
       this.scene.add(this.gridGroup);
 
+      // Hyjal Summit perimeter environment group
+      this.hyjalEnvGroup = new THREE.Group();
+      this.scene.add(this.hyjalEnvGroup);
+
       // Distant World Tree Nordrassil + circular Night Elf stone gazebo at the far plateau edge
-      this.scene.add(buildNordrassil());
+      this.hyjalEnvGroup.add(buildNordrassil());
       const gazebo = new THREE.Group();
       const gzStone = new THREE.MeshStandardMaterial({ color: 0x7a858d, roughness: 0.85, flatShading: true });
       const gzFloor = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 13.0, 1.4, 12), gzStone);
@@ -1602,7 +2010,7 @@
       gzLeaf.position.y = 15.0;
       gazebo.add(gzLeaf);
       gazebo.position.set(0, 0, -58);
-      this.scene.add(gazebo);
+      this.hyjalEnvGroup.add(gazebo);
 
       // Perimeter Hyjal pine trees, stone pillars, barricades, boulders (outside combat radius ~45 yd)
       let seed = 4242;
@@ -1620,7 +2028,7 @@
         if (z > 48 && Math.abs(x) < 26) continue;
         const tree = buildPineTree(0.95 + rand() * 1.15, rand);
         tree.position.set(x, 0, z);
-        this.scene.add(tree);
+        this.hyjalEnvGroup.add(tree);
       }
 
       // Cracked Night Elf pillars framing the arena
@@ -1637,7 +2045,7 @@
       for (const [px, pz, broken, sc] of pillarCoords) {
         const pil = buildStonePillar(broken, sc);
         pil.position.set(px, 0, pz);
-        this.scene.add(pil);
+        this.hyjalEnvGroup.add(pil);
       }
 
       // Wooden spiked barricades (Hyjal base flavour)
@@ -1651,7 +2059,7 @@
         const b = buildBarricade();
         b.position.set(bx, 0, bz);
         b.rotation.y = ry;
-        this.scene.add(b);
+        this.hyjalEnvGroup.add(b);
       }
 
       // Low-poly perimeter boulders
@@ -1663,7 +2071,7 @@
         rock.position.set(Math.cos(a) * r, 0.7, Math.sin(a) * r);
         rock.scale.set(1.2, 0.65, 1.0);
         rock.rotation.set(rand(), rand(), rand());
-        this.scene.add(rock);
+        this.hyjalEnvGroup.add(rock);
       }
 
       // Warm flickering braziers
@@ -1673,7 +2081,7 @@
         buildBrazier(-42, 22),
         buildBrazier(42, 22),
       ];
-      for (const br of this.braziers) this.scene.add(br.group);
+      for (const br of this.braziers) this.hyjalEnvGroup.add(br.group);
 
       // Subtle drifting emerald-cyan Hyjal wisps
       const wispCount = 90;
@@ -1692,7 +2100,63 @@
         wGeom,
         new THREE.PointsMaterial({ color: 0x99f6e4, size: 0.75, transparent: true, opacity: 0.55, depthWrite: false })
       );
-      this.scene.add(this.wisps);
+      this.hyjalEnvGroup.add(this.wisps);
+
+      // Barrow Deeps subterranean crystal cavern environment group (hidden by default)
+      this.barrowEnvGroup = new THREE.Group();
+      this.barrowEnvGroup.visible = false;
+      this.scene.add(this.barrowEnvGroup);
+
+      let cseed = 7331;
+      const crand = () => {
+        cseed = (cseed * 16807) % 2147483647;
+        return (cseed - 1) / 2147483646;
+      };
+      for (let i = 0; i < 34; i++) {
+        const angle = (i / 34) * Math.PI * 2 + (crand() - 0.5) * 0.14;
+        const dist = 48 + crand() * 32;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+        if (z > 46 && Math.abs(x) < 26) continue;
+        const cluster = buildStalagmiteCluster(1.0 + crand() * 1.15, i % 2 === 0, crand);
+        cluster.position.set(x, 0, z);
+        this.barrowEnvGroup.add(cluster);
+      }
+
+      // Ancient ruined subterranean cavern arch & crystal monoliths
+      const archStone = new THREE.MeshStandardMaterial({ color: 0x353145, roughness: 0.9, flatShading: true });
+      for (const [ax, az, rot] of [[-26, -46, 0.2], [26, -46, -0.2], [-46, -6, Math.PI / 2], [46, -6, -Math.PI / 2]]) {
+        const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.35, 10.5, 6), archStone);
+        p1.position.set(ax - 3.5, 5.2, az);
+        const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.35, 10.5, 6), archStone);
+        p2.position.set(ax + 3.5, 5.2, az);
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.4, 2.2), archStone);
+        lintel.position.set(ax, 10.8, az);
+        lintel.rotation.y = rot;
+        this.barrowEnvGroup.add(p1, p2, lintel);
+      }
+
+      this.cavernBraziers = [
+        buildCrystalBrazier(-34, -38, 0x38bdf8),
+        buildCrystalBrazier(34, -38, 0xa855f7),
+        buildCrystalBrazier(-40, 22, 0xa855f7),
+        buildCrystalBrazier(40, 22, 0x38bdf8),
+      ];
+      for (const br of this.cavernBraziers) this.barrowEnvGroup.add(br.group);
+
+      const cwPos = new Float32Array(wispCount * 3);
+      for (let i = 0; i < wispCount; i++) {
+        cwPos[i * 3] = (crand() - 0.5) * 120;
+        cwPos[i * 3 + 1] = 2 + crand() * 20;
+        cwPos[i * 3 + 2] = (crand() - 0.5) * 120;
+      }
+      const cwGeom = new THREE.BufferGeometry();
+      cwGeom.setAttribute('position', new THREE.BufferAttribute(cwPos, 3));
+      this.cavernWisps = new THREE.Points(
+        cwGeom,
+        new THREE.PointsMaterial({ color: 0xc084fc, size: 0.72, transparent: true, opacity: 0.55, depthWrite: false })
+      );
+      this.barrowEnvGroup.add(this.cavernWisps);
     }
 
     _buildActors() {
@@ -2183,8 +2647,9 @@
         this.followId = null;
         this.cameraMode = 'overview';
         const d = this.defaultCamDist || 72;
-        this.camera.position.set(0, d * 0.86, d);
-        this.controls.target.set(0, 0, 0);
+        const oc = this.overviewCenter || { x: 0, z: 0 };
+        this.camera.position.set(oc.x, d * 0.86, oc.z + d);
+        this.controls.target.set(oc.x, 0, oc.z);
       } else if (preset === 'boss') {
         this.followId = null;
         this.cameraMode = 'boss';
@@ -2252,20 +2717,30 @@
       this.lastClock = now;
       this.elapsedAnim += dt;
 
-      // 1. Ambient animation (braziers, wisps)
-      for (let i = 0; i < this.braziers.length; i++) {
-        const br = this.braziers[i];
-        const flick = 0.88 + Math.sin(this.elapsedAnim * 11 + i * 2.1) * 0.12;
-        br.flame.scale.set(flick, 0.9 + Math.cos(this.elapsedAnim * 15 + i) * 0.2, flick);
-        br.light.intensity = 2.0 * flick;
+      // 1. Ambient animation (braziers, wisps, cavern crystals)
+      if (this.hyjalEnvGroup.visible) {
+        for (let i = 0; i < this.braziers.length; i++) {
+          const br = this.braziers[i];
+          const flick = 0.88 + Math.sin(this.elapsedAnim * 11 + i * 2.1) * 0.12;
+          br.flame.scale.set(flick, 0.9 + Math.cos(this.elapsedAnim * 15 + i) * 0.2, flick);
+          br.light.intensity = 2.0 * flick;
+        }
+        const wArr = this.wisps.geometry.attributes.position.array;
+        for (let i = 0; i < this.wispBase.length; i++) {
+          const [bx, by, bz, ph] = this.wispBase[i];
+          wArr[i * 3] = bx + Math.sin(this.elapsedAnim * 0.4 + ph) * 2.2;
+          wArr[i * 3 + 1] = by + Math.cos(this.elapsedAnim * 0.65 + ph) * 1.4;
+        }
+        this.wisps.geometry.attributes.position.needsUpdate = true;
+      } else {
+        for (let i = 0; i < this.cavernBraziers.length; i++) {
+          const br = this.cavernBraziers[i];
+          const flick = 0.9 + Math.sin(this.elapsedAnim * 4 + i * 1.7) * 0.12;
+          br.flame.rotation.y = this.elapsedAnim * 1.2 + i;
+          br.light.intensity = 1.9 * flick;
+        }
+        this.cavernWisps.rotation.y = this.elapsedAnim * 0.03;
       }
-      const wArr = this.wisps.geometry.attributes.position.array;
-      for (let i = 0; i < this.wispBase.length; i++) {
-        const [bx, by, bz, ph] = this.wispBase[i];
-        wArr[i * 3] = bx + Math.sin(this.elapsedAnim * 0.4 + ph) * 2.2;
-        wArr[i * 3 + 1] = by + Math.cos(this.elapsedAnim * 0.65 + ph) * 1.4;
-      }
-      this.wisps.geometry.attributes.position.needsUpdate = true;
 
       // 2. Update actor meshes
       const leap = state.activeLeap;
@@ -2279,7 +2754,7 @@
         let pz = s.z;
 
         // Parabolic arc for Stormwraith during Storm Leap
-        if (a.id === 96 && leap) {
+        if (this.stormBossId != null && a.id === this.stormBossId && leap) {
           const u = Math.max(0, Math.min(1, (state.t - leap[0]) / Math.max(0.05, leap[1] - leap[0])));
           px = leap[2] + (leap[4] - leap[2]) * u;
           pz = leap[3] + (leap[5] - leap[3]) * u;
@@ -2300,12 +2775,12 @@
           if (s.shielded) {
             m.shieldDome.rotation.y = this.elapsedAnim * 0.45;
           }
-          m.auraHalo.visible = a.id === 96 && !!s.lightningAura;
+          m.auraHalo.visible = !!s.lightningAura;
           if (m.auraHalo.visible) {
             const p = 1 + Math.sin(this.elapsedAnim * 8) * 0.08;
             m.auraHalo.scale.set(p, p, 1);
           }
-          // Boss animations: wing flapping, arcane rune spin, Metamorphosis transformation, idle/cast motion
+          // Boss animations: wing flapping, arcane rune spin, Metamorphosis, yeti/spider/crystal
           if (m.isStorm) {
             m.bodyGroup.position.y = Math.sin(this.elapsedAnim * 3.2) * 0.45;
             const flapRate = leap ? 14 : (s.shielded ? 2.2 : 5.4);
@@ -2331,11 +2806,23 @@
             if (m.bodyGroup.userData.nockedTipMat) {
               m.bodyGroup.userData.nockedTipMat.color.setHex(isCharged ? 0xff4d6d : 0xe879f9);
             }
-          } else if (m.kind === 'fungal' || m.kind === 'golem') {
+          } else if (m.kind === 'fungal' || m.kind === 'golem' || m.kind === 'yeti') {
             const isCast = !!(s.cast && s.cast.active);
             const sway = Math.sin(this.elapsedAnim * (isCast ? 7.5 : 2.2)) * (isCast ? 0.34 : 0.08);
             if (m.bodyGroup.userData.leftArm) m.bodyGroup.userData.leftArm.rotation.x = isCast ? -0.45 + sway : sway;
             if (m.bodyGroup.userData.rightArm) m.bodyGroup.userData.rightArm.rotation.x = isCast ? -0.45 - sway : -sway;
+          } else if (m.kind === 'spider' && m.bodyGroup.userData.spiderLegs) {
+            for (const leg of m.bodyGroup.userData.spiderLegs) {
+              leg.group.rotation.z = Math.sin(this.elapsedAnim * 7.0 + leg.idx * 1.3 + (leg.side < 0 ? Math.PI : 0)) * 0.12;
+            }
+          } else if (m.kind === 'crystal') {
+            if (m.bodyGroup.userData.shards) {
+              m.bodyGroup.userData.shards.rotation.y = this.elapsedAnim * 1.8;
+            }
+            const isCast = !!(s.cast && s.cast.active);
+            const sway = Math.sin(this.elapsedAnim * (isCast ? 7.0 : 2.0)) * (isCast ? 0.38 : 0.08);
+            if (m.bodyGroup.userData.leftArm) m.bodyGroup.userData.leftArm.rotation.x = isCast ? -0.5 + sway : sway;
+            if (m.bodyGroup.userData.rightArm) m.bodyGroup.userData.rightArm.rotation.x = isCast ? -0.5 - sway : -sway;
           } else if (m.kind === 'fel') {
             const isMeta = !!(state.activeBossAuras && state.activeBossAuras.some((ba) => ba[2] === a.id && ba[3] === 'Metamorphosis'));
             if (m.bodyGroup.userData.metaGroup) {
@@ -2469,7 +2956,7 @@
       // 5. Charged Shot telegraph + Storm Leap landing ring
       const cs = state.activeChargedShot;
       if (this.opts.telegraphs && cs) {
-        const bs = state.actors.get(97);
+        const bs = state.actors.get(cs.srcId != null ? cs.srcId : this.archerBossId);
         const ts = state.actors.get(cs.tgtId);
         if (bs && ts) {
           const prog = Math.max(0, Math.min(1, (state.t - cs.tStart) / Math.max(0.1, cs.tEnd - cs.tStart)));
@@ -2904,6 +3391,94 @@
             const px = ts ? ts.renderX : vx, pz = ts ? ts.renderZ : vz;
             this._putArrow(px + 3, 9.0 * (1 - Math.min(1, u * 2.2)) + 0.5, pz + 3, px, 0.4, pz, 1.45, 0x4ade80, 0xa3e635, fade);
             this._putCloud(px, 1.2 + u * 1.5, pz, 1.8 * u + 0.5, 0x22c55e, fade * 0.55);
+          } else if (abName === 'Blizzard') {
+            // Falling 3D frost-cyan ice shards + swirling freezing mist in 8 yd disc
+            putDisc(vx, vz, 7.6, 0x38bdf8, fade * 0.2);
+            for (let k = 0; k < 8; k++) {
+              const ang = (k / 8) * Math.PI * 2 + vt * 0.7;
+              const rr = 1.5 + (k % 3) * 2.1;
+              const sx = vx + Math.cos(ang) * rr, sz = vz + Math.sin(ang) * rr;
+              const fall = ((age * 2.6 + k * 0.23) % 1);
+              const sy = fall < 0.75 ? 12 * (1 - fall / 0.75) : 0.1;
+              this._putArrow(sx + 1.4, sy + 9.0, sz + 1.4, sx, sy, sz, 0.85, 0xbae6fd, 0x38bdf8, fade * 0.9);
+            }
+            this._putCloud(vx, 1.3 + u * 1.2, vz, 2.2, 0x7dd3fc, fade * 0.35);
+          } else if (abName === 'Stalagmite Upheaval') {
+            // 6 jagged pale-blue ice stalagmites erupting inside 6.5 yd circle
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              const rr = k === 0 ? 0.5 : 2.6 + (k % 2) * 1.8;
+              this._putSpike(tx + Math.cos(ang) * rr, 0.7 * Math.min(1, u * 3) * fade, tz + Math.sin(ang) * rr, 1.05, 1.75 * fade + 0.3, (k % 2 - 0.5) * 0.22, 0, k % 2 === 0 ? 0x7dd3fc : 0x94a3b8);
+            }
+          } else if (abName === 'Rime Slam' || abName === 'Furious Smash') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            this._putSlash(bx + Math.cos(-bf) * 3.4, 2.0, bz + Math.sin(-bf) * 3.4, 0.2, Math.PI / 2 + bf + (u - 0.5) * 1.1, 0.1, 5.4, abName === 'Rime Slam' ? 0x38bdf8 : 0xf97316, fade);
+            this._putCloud(bx + Math.cos(-bf) * 4.0, 1.6 + u * 1.5, bz + Math.sin(-bf) * 4.0, 1.6 + u, abName === 'Rime Slam' ? 0xbae6fd : 0xfb923c, fade * 0.48);
+          } else if (abName === 'Snowlder Toss') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            for (let k = 0; k < 5; k++) {
+              const ang = (k / 5) * Math.PI * 2 + vt;
+              const rr = 0.8 + u * 4.8;
+              const ry = Math.max(0.35, 4 * u * (1 - u) * 3.2);
+              this._putBoulder(tx + Math.cos(ang) * rr, ry, tz + Math.sin(ang) * rr, 0.65 * fade + 0.15, age * 5 + k);
+            }
+          } else if (abName === 'Frigid Squall' || abName === 'Snowdrift') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            putRing(bx, bz, 2.5 + u * 24, 0x67e8f9, fade * 0.78);
+            for (let k = 0; k < 4; k++) {
+              const ang = (k / 4) * Math.PI * 2 + age * 2.5;
+              this._putPillar(bx + Math.cos(ang) * (4 + u * 12), bz + Math.sin(ang) * (4 + u * 12), 0.9 * fade + 0.25, 0x38bdf8, 0xe0f2fe, fade * 0.55);
+            }
+          } else if (abName === 'Ruinous Blight') {
+            // Toxic violet-green blight clouds + necrotic lightning arcs across raid
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            putDisc(bx, bz, 3.0 + u * 18, 0x6b21a8, fade * 0.22);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              const rr = 3.0 + u * 14.0;
+              this._putCloud(bx + Math.cos(ang) * rr, 1.5 + u * 2.4, bz + Math.sin(ang) * rr, 1.5 + u, k % 2 === 0 ? 0x9333ea : 0x84cc16, fade * 0.52);
+            }
+          } else if (abName === 'Dreadful Pierce') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            this._putSlash(tx, 2.0, tz, 0.7, Math.PI / 2 + bf, 0.45, 3.2, 0xc084fc, fade);
+            this._putSlash(tx, 2.0, tz, 0.7, Math.PI / 2 + bf, -0.45, 3.2, 0xef4444, fade);
+          } else if (abName === 'Fixate') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            putLine(bx, 2.5, bz, tx, 1.6, tz, 0xf87171, fade);
+            putRing(tx, tz, 1.8 + Math.sin(age * 10) * 0.4, 0xff4d6d, fade);
+          } else if (abName === 'Coiled Gallows') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            this._putPillar(tx, tz, 1.5, 0xe879f9, 0xf8fafc, fade * 0.72);
+            putRing(tx, tz, 4.5 * (1 - u * 0.3), 0xc084fc, fade);
+          } else if (abName === 'Geode Pulse' || abName === 'Amethyst Expulsion' || abName === 'Amethyst Attunement') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const wr = 3.0 + u * (abName === 'Amethyst Attunement' ? 8.0 : 25.0);
+            for (let k = 0; k < 10; k++) {
+              const ang = (k / 10) * Math.PI * 2 + vt * 0.6;
+              this._putSpike(bx + Math.cos(ang) * wr, 0.85 * fade, bz + Math.sin(ang) * wr, 1.0, 1.8 * fade + 0.25, 0.12, 0, k % 2 === 0 ? 0xa855f7 : 0xe879f9);
+            }
+            if (abName === 'Amethyst Attunement') {
+              this._putPillar(bx, bz, 2.2, 0xa855f7, 0xf5d0fe, fade * 0.75);
+            }
+          } else if (abName === 'Crystal Breaker') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            this._putSlash(bx + Math.cos(-bf) * 3.6, 2.2, bz + Math.sin(-bf) * 3.6, 0.2, Math.PI / 2 + bf, 0.2, 6.2, 0xd946ef, fade);
+            for (let k = 0; k < 4; k++) {
+              const ang = -bf + (k - 1.5) * 0.35;
+              this._putSpike(bx + Math.cos(ang) * (2.5 + u * 6.5), 0.7 * fade, bz + Math.sin(ang) * (2.5 + u * 6.5), 0.85, 1.4 * fade + 0.2, 0.2, 0, 0xc084fc);
+            }
+          } else if (abName === 'Unstable Amethyst') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            putRing(tx, tz, 1.6 + u * 5.2, 0xd946ef, fade);
+            for (let k = 0; k < 5; k++) {
+              const ang = (k / 5) * Math.PI * 2 + vt;
+              this._putSpike(tx + Math.cos(ang) * (1.2 + u * 4.0), 0.7 * fade, tz + Math.sin(ang) * (1.2 + u * 4.0), 0.8, 1.5 * fade + 0.2, 0.25, 0, 0xa855f7);
+            }
           } else {
             const cols = { 11: 0xf59e0b, 12: 0x34d399, 13: 0xa3e635, 14: 0xc084fc, 15: 0xff595e };
             const maxR = kind === 13 ? 4.8 : (kind === 11 ? 9.5 : 6.8);
@@ -2919,7 +3494,7 @@
         const age = t - rt;
         if (age < 0 || age > 1.15) continue;
         const fade = 1 - age / 1.15;
-        const bs = state.actors.get(97);
+        const bs = state.actors.get(this.archerBossId);
         const pts = [];
         if (bs) pts.push({ x: bs.renderX, y: 3.6, z: bs.renderZ });
         for (const tid of targets) {
@@ -2971,9 +3546,9 @@
             this._putPillar(bs.renderX, bs.renderZ, 2.2, 0xe2e8f0, 0xf8fafc, 0.24);
           }
         }
-        if (state.activeLeap && this.bossSet.has(96)) {
+        if (state.activeLeap && this.stormBossId != null && this.bossSet.has(this.stormBossId)) {
           const leap = state.activeLeap;
-          const bs = state.actors.get(96);
+          const bs = state.actors.get(this.stormBossId);
           if (bs) this._putBolt(leap[2], 3.5, leap[3], bs.renderX, bs.renderY + 2.5, bs.renderZ, 1.1, 0x7dd3fc, 0.9, 1.0);
         }
       }
@@ -3065,16 +3640,16 @@
             if (abName === 'Spore Explosion') {
               const pulse = 0.55 + prog * 0.9 + Math.sin(this.elapsedAnim * 16) * 0.08;
               this._putMushroom(x, z, pulse, 0x9333ea);
-            } else if (abName === 'Boulder Toss') {
-              const g73 = state.actors.get(73);
-              const sx = g73 ? g73.renderX : x;
-              const sz = g73 ? g73.renderZ : (z - 14);
+            } else if (abName === 'Boulder Toss' || abName === 'Snowlder Toss') {
+              const thrower = state.actors.get(sid > 0 ? sid : (abName === 'Boulder Toss' ? this.golemBossId : this.yetiBossId));
+              const sx = thrower ? thrower.renderX : x;
+              const sz = thrower ? thrower.renderZ : (z - 14);
               const rx = sx + (x - sx) * prog;
               const rz = sz + (z - sz) * prog;
               const ry = 5.2 * (1 - prog) + 4 * prog * (1 - prog) * 11.0 + 0.5;
               this._putBoulder(rx, ry, rz, 0.95, prog * 8.5);
-            } else if (abName === 'Arcane Bloom') {
-              this._putCloud(x, 2.2, z, 0.6 + prog * 1.15, 0xd946ef, 0.68);
+            } else if (abName === 'Arcane Bloom' || abName === 'Unstable Amethyst') {
+              this._putCloud(x, 2.2, z, 0.6 + prog * 1.15, abName === 'Unstable Amethyst' ? 0xa855f7 : 0xd946ef, 0.68);
             }
             for (const p of playersList) {
               const ps = state.actors.get(p.id);
@@ -3163,6 +3738,10 @@
           m.material.opacity = fade * (charging ? 0.72 : 0.55);
           if (charging && abName === "Heaven's Wrath") {
             this._putPillar(bx, bz, 0.75 + prog * 1.2, 0x38bdf8, 0xfef08a, 0.28 + prog * 0.22);
+          } else if (charging && (abName === 'Geode Pulse' || abName === 'Amethyst Expulsion')) {
+            this._putPillar(bx, bz, 0.9 + prog * 1.4, 0xa855f7, 0xf5d0fe, 0.26 + prog * 0.24);
+          } else if (charging && abName === 'Frigid Squall') {
+            this._putPillar(bx, bz, 0.9 + prog * 1.3, 0x38bdf8, 0xe0f2fe, 0.24 + prog * 0.22);
           }
           if (this.opts.zoneLabels && this._activeZoneLabels.length < 7) {
             this._activeZoneLabels.push({
@@ -3215,6 +3794,15 @@
           } else if (nm === 'Ruination') {
             const ang = this.elapsedAnim * 3 + p.id;
             this._putBolt(ps.renderX, 1.8, ps.renderZ, ps.renderX + Math.cos(ang) * 1.8, 0.25, ps.renderZ + Math.sin(ang) * 1.8, 0.45, 0xe879f9, 0.85, p.id);
+          } else if (nm === 'Unstable Amethyst') {
+            this._putSpike(ps.renderX, 1.3, ps.renderZ, 0.45, 0.75, 0.2, 0, 0xd946ef);
+          } else if (nm === 'Coiled Gallows') {
+            this._putPillar(ps.renderX, ps.renderZ, 0.85, 0xe879f9, 0xf8fafc, 0.35);
+          } else if (nm === 'Ruinous Blight') {
+            this._putCloud(ps.renderX, 2.0, ps.renderZ, 0.8, 0x9333ea, 0.35);
+          } else if (nm === 'Fixate') {
+            const ang = this.elapsedAnim * 5 + p.id;
+            this._putArrow(ps.renderX + Math.cos(ang) * 1.5, 2.8, ps.renderZ + Math.sin(ang) * 1.5, ps.renderX, 2.0, ps.renderZ, 0.65, 0xf87171, 0xff1e42, 0.9);
           }
         }
       }
