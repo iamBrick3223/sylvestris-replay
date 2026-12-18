@@ -597,275 +597,746 @@
     root.add(bodyGroup);
 
     if (kind === 'hippogryph') {
-      // Stormwraith: iridescent blue-teal and purple-violet feathered hippogryph with outstretched flapping wings
+      // Stormwraith: iridescent teal-blue & violet feathered stag-raven hippogryph
       const tealMat = new THREE.MeshStandardMaterial({ color: 0x1e6b8a, metalness: 0.35, roughness: 0.42, flatShading: true });
+      const deepTealMat = new THREE.MeshStandardMaterial({ color: 0x0f4c64, metalness: 0.3, roughness: 0.48, flatShading: true });
       const violetMat = new THREE.MeshStandardMaterial({ color: 0x5b3a82, metalness: 0.25, roughness: 0.48, flatShading: true });
       const tipMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
       const glowMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xe2c275, metalness: 0.55, roughness: 0.35, flatShading: true });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xe2c275, metalness: 0.62, roughness: 0.32, flatShading: true });
+      const darkHoofMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.7, flatShading: true });
 
-      // Sleek feathered body oriented along +Z
       const torso = new THREE.Mesh(new THREE.OctahedronGeometry(1.75, 0), violetMat);
-      torso.scale.set(1.05, 0.95, 1.85);
-      torso.position.set(0, 3.8, 0);
+      torso.scale.set(1.05, 0.95, 1.9);
+      torso.position.set(0, 3.85, 0);
       torso.castShadow = true;
       bodyGroup.add(torso);
 
-      const chest = new THREE.Mesh(new THREE.OctahedronGeometry(1.35, 0), tealMat);
-      chest.scale.set(1.0, 1.05, 0.95);
-      chest.position.set(0, 4.1, 1.65);
+      const chest = new THREE.Mesh(new THREE.OctahedronGeometry(1.4, 0), tealMat);
+      chest.scale.set(1.05, 1.1, 1.0);
+      chest.position.set(0, 4.15, 1.65);
+      chest.castShadow = true;
       bodyGroup.add(chest);
 
-      // Long feathered tail pointing -Z
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.6, 5), tealMat);
-      tail.rotation.x = -Math.PI / 2 - 0.18;
-      tail.position.set(0, 3.4, -3.5);
-      bodyGroup.add(tail);
+      // Silver-gold chest barding plate
+      const barding = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1.6, 5), goldMat);
+      barding.rotation.x = Math.PI / 2 + 0.35;
+      barding.position.set(0, 3.9, 2.35);
+      bodyGroup.add(barding);
 
-      // Neck & horned bird-of-prey head
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 1.9, 6), tealMat);
-      neck.position.set(0, 5.2, 2.3);
+      // Front raptor legs & golden talons + hind stag legs & hooves
+      for (const s of [-1, 1]) {
+        const fThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.2, 1.4, 5), tealMat);
+        fThigh.position.set(s * 0.85, 2.7, 1.45);
+        fThigh.rotation.x = 0.25;
+        bodyGroup.add(fThigh);
+        for (const tOff of [-0.18, 0, 0.18]) {
+          const talon = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.65, 4), goldMat);
+          talon.position.set(s * 0.85 + tOff, 2.0, 1.9);
+          talon.rotation.x = Math.PI / 2 + 0.4;
+          bodyGroup.add(talon);
+        }
+
+        const hLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.18, 1.85, 5), violetMat);
+        hLeg.position.set(s * 0.95, 2.35, -1.55);
+        hLeg.rotation.x = -0.2;
+        bodyGroup.add(hLeg);
+        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.35, 5), darkHoofMat);
+        hoof.position.set(s * 0.95, 1.45, -1.72);
+        bodyGroup.add(hoof);
+      }
+
+      // 5-plume fanned feathered tail
+      for (let i = -2; i <= 2; i++) {
+        const plume = new THREE.Mesh(new THREE.ConeGeometry(0.45, 3.4 - Math.abs(i) * 0.35, 4), i % 2 === 0 ? tealMat : violetMat);
+        plume.rotation.x = -Math.PI / 2 - 0.15;
+        plume.rotation.z = i * 0.16;
+        plume.position.set(i * 0.45, 3.5, -3.3);
+        bodyGroup.add(plume);
+      }
+
+      // Neck, raptor head, hooked beak, feathered ears & branching golden stag antlers
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 2.0, 6), tealMat);
+      neck.position.set(0, 5.25, 2.3);
       neck.rotation.x = 0.38;
       bodyGroup.add(neck);
 
-      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.82, 0), violetMat);
-      head.position.set(0, 6.2, 2.85);
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.84, 0), violetMat);
+      head.position.set(0, 6.25, 2.85);
       bodyGroup.add(head);
 
-      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.15, 4), goldMat);
-      beak.rotation.x = Math.PI / 2 + 0.15;
-      beak.position.set(0, 6.05, 3.85);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.25, 4), goldMat);
+      beak.rotation.x = Math.PI / 2 + 0.25;
+      beak.position.set(0, 6.08, 3.9);
       bodyGroup.add(beak);
 
-      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.2, 0.32), glowMat);
-      eyes.position.set(0, 6.32, 3.35);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.2, 0.32), glowMat);
+      eyes.position.set(0, 6.38, 3.35);
       bodyGroup.add(eyes);
 
-      // Antlers / horns
       for (const s of [-1, 1]) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.65, 4), goldMat);
-        horn.position.set(s * 0.55, 7.2, 2.55);
-        horn.rotation.z = -s * 0.52;
-        horn.rotation.x = -0.35;
-        bodyGroup.add(horn);
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.15, 4), tipMat);
+        ear.position.set(s * 0.78, 6.5, 2.25);
+        ear.rotation.z = -s * 0.95;
+        ear.rotation.x = -0.45;
+        bodyGroup.add(ear);
+
+        const mainAntler = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 2.0, 5), goldMat);
+        mainAntler.position.set(s * 0.65, 7.35, 2.45);
+        mainAntler.rotation.z = -s * 0.52;
+        mainAntler.rotation.x = -0.35;
+        bodyGroup.add(mainAntler);
+
+        const tine1 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.95, 4), goldMat);
+        tine1.position.set(s * 0.85, 7.65, 2.85);
+        tine1.rotation.x = 0.55;
+        bodyGroup.add(tine1);
+
+        const tine2 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.85, 4), goldMat);
+        tine2.position.set(s * 1.15, 8.0, 2.2);
+        tine2.rotation.z = -s * 0.4;
+        bodyGroup.add(tine2);
       }
 
-      // Huge outstretched flapping wings (pivoted at shoulders)
+      // Layered outstretched wings with 5 splayed glowing cyan-teal primary feathers
       const leftWing = new THREE.Group();
-      leftWing.position.set(-1.35, 4.4, 0.4);
+      leftWing.position.set(-1.35, 4.45, 0.4);
       const rightWing = new THREE.Group();
-      rightWing.position.set(1.35, 4.4, 0.4);
+      rightWing.position.set(1.35, 4.45, 0.4);
 
       for (const [wg, s] of [[leftWing, -1], [rightWing, 1]]) {
-        const inner = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 2.2), violetMat);
+        const inner = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.24, 2.2), violetMat);
         inner.position.set(s * 1.7, 0.25, -0.2);
         inner.rotation.y = -s * 0.15;
         inner.castShadow = true;
         wg.add(inner);
 
-        const outer = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.8, 4), tealMat);
-        outer.scale.set(0.22, 1.0, 1.1);
-        outer.rotation.z = -s * (Math.PI / 2);
-        outer.rotation.y = s * 0.2;
-        outer.position.set(s * 4.5, 0.45, -0.65);
-        outer.castShadow = true;
-        wg.add(outer);
+        const sec = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 1.4), deepTealMat);
+        sec.position.set(s * 3.8, 0.42, -0.45);
+        sec.rotation.y = -s * 0.22;
+        sec.castShadow = true;
+        wg.add(sec);
 
-        const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), tipMat);
-        tip.scale.set(2.1, 0.28, 0.7);
-        tip.position.set(s * 5.8, 0.55, -0.95);
-        wg.add(tip);
+        for (let f = 0; f < 5; f++) {
+          const feather = new THREE.Mesh(new THREE.ConeGeometry(0.24, 2.4 - f * 0.18, 4), f < 3 ? tipMat : tealMat);
+          feather.rotation.z = -s * (Math.PI / 2 - f * 0.08);
+          feather.rotation.y = s * (0.28 - f * 0.16);
+          feather.position.set(s * (5.3 - f * 0.32), 0.5, -0.35 - f * 0.42);
+          wg.add(feather);
+        }
       }
       bodyGroup.add(leftWing, rightWing);
       bodyGroup.userData.leftWing = leftWing;
       bodyGroup.userData.rightWing = rightWing;
 
-      // Orbiting storm lightning shards
       const shards = new THREE.Group();
       shards.position.y = 4.2;
       for (let i = 0; i < 4; i++) {
         const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), glowMat);
         const a = (i * Math.PI) / 2;
-        sh.position.set(Math.cos(a) * 3.2, (i % 2 === 0 ? 0.6 : -0.4), Math.sin(a) * 3.2);
+        sh.position.set(Math.cos(a) * 3.4, (i % 2 === 0 ? 0.6 : -0.4), Math.sin(a) * 3.4);
         shards.add(sh);
       }
       bodyGroup.add(shards);
       bodyGroup.userData.shards = shards;
     } else if (kind === 'archer') {
-      // Sylvestris Dusksong: regal tall Night Elf moon/dark archer with glowing silver crescent bow
+      // Sylvestris Dusksong: sculpted Night Elf Dark/Moon Ranger with split cloak, quiver, bow & string
       const cloakMat = new THREE.MeshStandardMaterial({ color: 0x3b235a, roughness: 0.65, flatShading: true });
-      const silverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.3, flatShading: true });
+      const tunicMat = new THREE.MeshStandardMaterial({ color: 0x25173d, roughness: 0.7, flatShading: true });
+      const silverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.68, roughness: 0.28, flatShading: true });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xc4b5d6, roughness: 0.75, flatShading: true });
       const accentMat = new THREE.MeshBasicMaterial({ color: 0xc77dff });
+      const arrowGlowMat = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
 
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.85, 3.2, 7), cloakMat);
-      skirt.position.y = 1.6;
+      // Articulated cuffed boots & silver knee-guards
+      for (const s of [-1, 1]) {
+        const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 1.85, 6), tunicMat);
+        boot.position.set(s * 0.55, 0.92, 0.1);
+        boot.castShadow = true;
+        bodyGroup.add(boot);
+        const knee = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), silverMat);
+        knee.position.set(s * 0.55, 1.55, 0.42);
+        bodyGroup.add(knee);
+      }
+
+      // Skirt / tunic & split flowing back cloak
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.48, 2.3, 7), tunicMat);
+      skirt.position.set(0, 2.15, 0);
       skirt.castShadow = true;
       bodyGroup.add(skirt);
 
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.88, 2.2, 6), cloakMat);
+      for (const s of [-1, 1]) {
+        const cloakHalf = new THREE.Mesh(new THREE.ConeGeometry(0.95, 4.4, 4), cloakMat);
+        cloakHalf.position.set(s * 0.58, 2.55, -0.88);
+        cloakHalf.rotation.x = -0.22;
+        cloakHalf.rotation.z = s * 0.12;
+        cloakHalf.castShadow = true;
+        bodyGroup.add(cloakHalf);
+      }
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 0.84, 2.1, 6), tunicMat);
       torso.position.y = 4.1;
       torso.castShadow = true;
       bodyGroup.add(torso);
 
-      const chestplate = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), silverMat);
-      chestplate.scale.set(1.1, 1.0, 0.5);
-      chestplate.position.set(0, 4.3, 0.65);
-      bodyGroup.add(chestplate);
+      const cuirass = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), silverMat);
+      cuirass.scale.set(1.12, 1.05, 0.55);
+      cuirass.position.set(0, 4.25, 0.62);
+      bodyGroup.add(cuirass);
 
       for (const s of [-1, 1]) {
-        const pauldron = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.35, 5), silverMat);
-        pauldron.position.set(s * 1.45, 5.1, 0);
-        pauldron.rotation.z = -s * 0.7;
+        const pauldron = new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.4, 5), silverMat);
+        pauldron.position.set(s * 1.42, 5.05, 0);
+        pauldron.rotation.z = -s * 0.72;
         bodyGroup.add(pauldron);
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), accentMat);
+        gem.position.set(s * 1.45, 5.05, 0.45);
+        bodyGroup.add(gem);
       }
 
-      const hood = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.75, 6), cloakMat);
-      hood.position.y = 6.0;
+      // Diagonal quiver on back with 4 arrow fletchings
+      const quiver = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 1.9, 6), cloakMat);
+      quiver.position.set(-0.55, 4.4, -0.95);
+      quiver.rotation.z = -0.42;
+      quiver.rotation.x = -0.2;
+      bodyGroup.add(quiver);
+      for (let q = 0; q < 4; q++) {
+        const fletch = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), accentMat);
+        fletch.position.set(-0.95 + q * 0.14, 5.45, -1.1 + (q % 2) * 0.12);
+        bodyGroup.add(fletch);
+      }
+
+      // Head, deep ranger hood, long Night Elf ears & glowing eyes
+      const face = new THREE.Mesh(new THREE.DodecahedronGeometry(0.66, 0), skinMat);
+      face.position.set(0, 5.68, 0.22);
+      bodyGroup.add(face);
+      const hood = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.8, 6), cloakMat);
+      hood.position.set(0, 6.08, -0.05);
       hood.castShadow = true;
       bodyGroup.add(hood);
-
-      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.18, 0.25), accentMat);
-      eyes.position.set(0, 5.75, 0.65);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.25), accentMat);
+      eyes.position.set(0, 5.75, 0.72);
       bodyGroup.add(eyes);
+      for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.25, 4), skinMat);
+        ear.position.set(s * 0.92, 5.75, 0.05);
+        ear.rotation.z = -s * 1.15;
+        ear.rotation.x = -0.35;
+        bodyGroup.add(ear);
+      }
 
-      // Ornate crescent silver bow held forward
-      const bow = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.12, 6, 16, Math.PI * 1.15), silverMat);
-      bow.position.set(0.9, 4.0, 1.55);
-      bow.rotation.y = Math.PI / 2;
-      bow.rotation.z = -Math.PI * 0.57;
-      bodyGroup.add(bow);
+      // Sculpted silver recurve Elven bow + bowstring + nocked glowing arrow
+      const bowGroup = new THREE.Group();
+      bowGroup.position.set(0.75, 4.1, 1.35);
+      const bowArc = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.11, 6, 16, Math.PI * 1.15), silverMat);
+      bowArc.rotation.y = Math.PI / 2;
+      bowArc.rotation.z = -Math.PI * 0.57;
+      bowGroup.add(bowArc);
 
-      // Floating crescent crest overhead
+      const strGeom = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 1.75, -0.45),
+        new THREE.Vector3(0, 0, -0.78),
+        new THREE.Vector3(0, -1.75, -0.45),
+      ]);
+      const bowString = new THREE.Line(strGeom, new THREE.LineBasicMaterial({ color: 0xe9d5ff }));
+      bowGroup.add(bowString);
+
+      const nockedArrow = new THREE.Group();
+      const nShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 4), silverMat);
+      nShaft.rotation.x = Math.PI / 2;
+      nShaft.position.z = 0.45;
+      const nTip = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.48, 4), arrowGlowMat);
+      nTip.rotation.x = Math.PI / 2;
+      nTip.position.z = 1.75;
+      nockedArrow.add(nShaft, nTip);
+      bowGroup.add(nockedArrow);
+      bodyGroup.add(bowGroup);
+      bodyGroup.userData.nockedArrow = nockedArrow;
+      bodyGroup.userData.nockedTipMat = arrowGlowMat;
+
       const crest = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.09, 6, 16, Math.PI * 1.3), accentMat);
-      crest.position.set(0, 7.6, 0);
+      crest.position.set(0, 7.65, 0);
       crest.rotation.z = Math.PI * 0.85;
       bodyGroup.add(crest);
-    } else if (kind === 'treant' || kind === 'fungal') {
-      // Bandalar (emerald ancient treant) or Ancient of Decay (toxic fungal ancient)
-      const isFungal = kind === 'fungal';
-      const barkMat = new THREE.MeshStandardMaterial({ color: isFungal ? 0x3b332e : 0x4a3525, roughness: 0.94, flatShading: true });
-      const crownMat = new THREE.MeshStandardMaterial({
-        color: isFungal ? 0x4d7c0f : 0x1b6b46,
-        emissive: isFungal ? 0x365314 : 0x0b3322,
-        emissiveIntensity: 0.55,
-        roughness: 0.82,
-        flatShading: true,
-      });
-      const glowMat = new THREE.MeshBasicMaterial({ color: isFungal ? 0xa3e635 : 0x34d399 });
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 2.35, 5.4, 7), barkMat);
-      trunk.position.y = 2.7;
-      trunk.castShadow = true;
-      bodyGroup.add(trunk);
-      const shoulders = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 0), barkMat);
-      shoulders.scale.set(1.35, 0.9, 1.0);
-      shoulders.position.y = 5.2;
-      shoulders.castShadow = true;
-      bodyGroup.add(shoulders);
+    } else if (kind === 'treant') {
+      // Bandalar, Summit Guardian: Keeper of the Grove (4-legged stag-centaur + Night Elf torso + branching antlers)
+      const furMat = new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.88, flatShading: true });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x5b4b8a, roughness: 0.78, flatShading: true });
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.94, flatShading: true });
+      const antlerMat = new THREE.MeshStandardMaterial({ color: 0x5c3d28, roughness: 0.9, flatShading: true });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x1b6b46, emissive: 0x0a301f, emissiveIntensity: 0.45, roughness: 0.8, flatShading: true });
+      const maneMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.82, flatShading: true });
+      const hoofMat = new THREE.MeshStandardMaterial({ color: 0x261f1b, roughness: 0.85, flatShading: true });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const orbMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+      // 4-legged stag barrel + chest + haunches + tail
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.18, 3.2, 7), furMat);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 2.35, -0.35);
+      barrel.castShadow = true;
+      bodyGroup.add(barrel);
+
+      const stagChest = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2, 0), furMat);
+      stagChest.position.set(0, 2.55, 1.1);
+      stagChest.castShadow = true;
+      bodyGroup.add(stagChest);
+
+      const haunch = new THREE.Mesh(new THREE.DodecahedronGeometry(1.18, 0), furMat);
+      haunch.position.set(0, 2.45, -1.65);
+      haunch.castShadow = true;
+      bodyGroup.add(haunch);
+
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.0, 5), maneMat);
+      tail.position.set(0, 2.8, -2.55);
+      tail.rotation.x = -0.9;
+      bodyGroup.add(tail);
+
+      const mantle = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.3, 2.6), leafMat);
+      mantle.position.set(0, 3.25, -0.65);
+      bodyGroup.add(mantle);
+
       for (const s of [-1, 1]) {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 3.8, 5), barkMat);
-        arm.position.set(s * 2.45, 3.9, 0.6);
-        arm.rotation.z = s * 0.42;
-        arm.rotation.x = 0.35;
-        bodyGroup.add(arm);
-      }
-      const eyes = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.28, 0.35), glowMat);
-      eyes.position.set(0, 5.25, 1.9);
-      bodyGroup.add(eyes);
-      if (isFungal) {
-        // Giant glowing mushroom caps
-        const capMat = new THREE.MeshStandardMaterial({ color: 0x7e22ce, emissive: 0x3b0764, emissiveIntensity: 0.5, roughness: 0.7, flatShading: true });
-        for (const [cx, cy, cz, cr] of [[0, 7.2, 0, 2.7], [-2.1, 6.4, 0.4, 1.6], [2.0, 6.6, -0.3, 1.7]]) {
-          const cap = new THREE.Mesh(new THREE.ConeGeometry(cr, cr * 0.75, 8), capMat);
-          cap.position.set(cx, cy, cz);
-          bodyGroup.add(cap);
-          const spot = new THREE.Mesh(new THREE.OctahedronGeometry(cr * 0.2, 0), glowMat);
-          spot.position.set(cx, cy + cr * 0.2, cz + cr * 0.3);
-          bodyGroup.add(spot);
-        }
-      } else {
-        for (const [cx, cy, cz, cr] of [[0, 7.6, 0, 2.6], [-2.0, 6.8, 0.2, 1.8], [2.0, 6.9, 0.1, 1.8], [0, 8.9, -0.4, 1.7]]) {
-          const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(cr, 0), crownMat);
-          bush.position.set(cx, cy, cz);
-          bodyGroup.add(bush);
+        for (const [lz, tilt] of [[1.05, 0.12], [-1.6, -0.16]]) {
+          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 1.25, 5), furMat);
+          upper.position.set(s * 0.84, 1.65, lz);
+          upper.rotation.x = tilt;
+          upper.castShadow = true;
+          bodyGroup.add(upper);
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 1.0, 5), furMat);
+          lower.position.set(s * 0.84, 0.65, lz + tilt * 0.4);
+          bodyGroup.add(lower);
+          const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.23, 0.28, 5), hoofMat);
+          hoof.position.set(s * 0.84, 0.14, lz + tilt * 0.45);
+          bodyGroup.add(hoof);
         }
       }
-    } else if (kind === 'golem') {
-      // Basaltus: massive jagged obsidian/amber stone golem
-      const stone = new THREE.MeshStandardMaterial({ color: 0x3b3836, roughness: 0.88, metalness: 0.2, flatShading: true });
-      const lava = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
-      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 0), stone);
-      torso.scale.set(1.25, 1.35, 1.0);
-      torso.position.y = 3.9;
+
+      // Centaur upper torso at z = 1.1
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 0.88, 2.2, 7), skinMat);
+      torso.position.set(0, 4.15, 1.1);
       torso.castShadow = true;
       bodyGroup.add(torso);
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), lava);
-      core.position.set(0, 4.1, 1.75);
-      bodyGroup.add(core);
+
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.12, 0.45, 7), barkMat);
+      belt.position.set(0, 3.25, 1.1);
+      bodyGroup.add(belt);
+
+      const pauldron = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), barkMat);
+      pauldron.position.set(1.25, 5.0, 1.1);
+      bodyGroup.add(pauldron);
+      const leafSprout = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), leafMat);
+      leafSprout.position.set(1.45, 5.55, 1.0);
+      bodyGroup.add(leafSprout);
+
+      // Head, emerald hair mane, braided beard, Night Elf ears, glowing amber eyes & branching stag antlers
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68, 0), skinMat);
+      head.position.set(0, 5.75, 1.25);
+      bodyGroup.add(head);
+
+      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.3, 5), maneMat);
+      beard.rotation.x = Math.PI;
+      beard.position.set(0, 4.85, 1.72);
+      bodyGroup.add(beard);
+
+      const mane = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), maneMat);
+      mane.scale.set(1.1, 1.1, 1.2);
+      mane.position.set(0, 5.95, 0.72);
+      bodyGroup.add(mane);
+
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.25), eyeMat);
+      eyes.position.set(0, 5.82, 1.82);
+      bodyGroup.add(eyes);
+
       for (const s of [-1, 1]) {
-        const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), stone);
-        fist.position.set(s * 2.9, 2.5, 0.8);
-        bodyGroup.add(fist);
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.2, 1.3), stone);
-        leg.position.set(s * 1.1, 1.1, 0);
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.05, 4), skinMat);
+        ear.position.set(s * 0.85, 5.85, 1.15);
+        ear.rotation.z = -s * 1.1;
+        bodyGroup.add(ear);
+
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 2.0, 5), antlerMat);
+        beam.position.set(s * 0.72, 6.95, 1.15);
+        beam.rotation.z = -s * 0.52;
+        beam.rotation.x = -0.25;
+        bodyGroup.add(beam);
+
+        for (const [tx, ty, tz, rz] of [[1.05, 7.35, 1.5, 0.3], [1.25, 7.85, 1.05, -0.45], [0.75, 7.6, 0.85, -0.1]]) {
+          const tine = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.85, 4), antlerMat);
+          tine.position.set(s * tx, ty, tz);
+          tine.rotation.z = s * rz;
+          tine.rotation.x = 0.35;
+          bodyGroup.add(tine);
+        }
+      }
+
+      // Right arm: gnarled wooden Thorn-Claw gauntlet; Left arm: living Cenarion staff + pulsing orb
+      const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.9, 5), barkMat);
+      rArm.position.set(-1.45, 4.35, 1.35);
+      rArm.rotation.x = 0.75;
+      rArm.rotation.z = -0.35;
+      bodyGroup.add(rArm);
+      for (const cOff of [-0.22, 0, 0.22]) {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 4), leafMat);
+        claw.position.set(-1.75 + cOff, 3.65, 2.35);
+        claw.rotation.x = Math.PI / 2 + 0.3;
+        bodyGroup.add(claw);
+      }
+
+      const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.24, 1.7, 5), skinMat);
+      lArm.position.set(1.42, 4.45, 1.35);
+      lArm.rotation.x = 0.55;
+      lArm.rotation.z = 0.35;
+      bodyGroup.add(lArm);
+
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 5.4, 5), barkMat);
+      staff.position.set(1.75, 3.85, 1.95);
+      bodyGroup.add(staff);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 0), orbMat);
+      orb.position.set(1.75, 6.75, 1.95);
+      bodyGroup.add(orb);
+      bodyGroup.userData.orb = orb;
+    } else if (kind === 'fungal') {
+      // Ancient of Decay: hulking Fungal Bog-Lord Giant with glowing toadstools & gorilla root-arms
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x2d3827, roughness: 0.94, flatShading: true });
+      const mossMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.88, flatShading: true });
+      const plateMat = new THREE.MeshStandardMaterial({ color: 0x4a3b32, roughness: 0.92, flatShading: true });
+      const mawMat = new THREE.MeshBasicMaterial({ color: 0x111712 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xa3e635 });
+      const stalkMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.85, flatShading: true });
+      const violetCap = new THREE.MeshStandardMaterial({ color: 0x7e22ce, emissive: 0x3b0764, emissiveIntensity: 0.55, roughness: 0.68, flatShading: true });
+      const crimsonCap = new THREE.MeshStandardMaterial({ color: 0xbe123c, emissive: 0x4c0519, emissiveIntensity: 0.45, roughness: 0.68, flatShading: true });
+
+      for (const s of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.1, 2.2, 6), barkMat);
+        leg.position.set(s * 1.35, 1.1, -0.2);
+        leg.castShadow = true;
         bodyGroup.add(leg);
       }
-      const head = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.2), stone);
-      head.position.set(0, 6.5, 0.3);
-      bodyGroup.add(head);
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.24, 0.25), lava);
-      visor.position.set(0, 6.55, 0.9);
-      bodyGroup.add(visor);
-    } else if (kind === 'arcane') {
-      // Astraea: hovering astral/arcane sentinel
-      const robe = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.55, flatShading: true });
-      const glow = new THREE.MeshBasicMaterial({ color: 0xc084fc });
-      const body = new THREE.Mesh(new THREE.ConeGeometry(1.65, 5.4, 7), robe);
-      body.position.y = 3.2;
-      body.castShadow = true;
-      bodyGroup.add(body);
-      const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), robe);
-      head.position.y = 6.2;
-      bodyGroup.add(head);
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.12, 6, 20), glow);
-      halo.position.set(0, 4.4, -0.4);
-      bodyGroup.add(halo);
-      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 6.0, 5), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
-      staff.position.set(1.65, 3.8, 0.6);
-      bodyGroup.add(staff);
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), glow);
-      orb.position.set(1.65, 7.0, 0.6);
-      bodyGroup.add(orb);
-    } else if (kind === 'fel') {
-      // Vaelorian: horned fel warrior with glowing glaives & wings
-      const armor = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.45, roughness: 0.45, flatShading: true });
-      const fel = new THREE.MeshBasicMaterial({ color: 0x34d399 });
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.9, 3.6, 6), armor);
-      torso.position.y = 2.9;
+
+      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(2.35, 0), barkMat);
+      torso.scale.set(1.3, 1.18, 1.18);
+      torso.position.set(0, 3.85, 0.15);
       torso.castShadow = true;
       bodyGroup.add(torso);
-      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.72, 0), armor);
+
+      // Layered shelf-fungus plates down spine
+      for (let i = 0; i < 3; i++) {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.4 - i * 0.25, 1.5 - i * 0.25, 0.35, 6), plateMat);
+        plate.position.set(0, 5.2 - i * 1.0, -1.6 - i * 0.15);
+        plate.rotation.x = 0.25;
+        bodyGroup.add(plate);
+      }
+
+      // Low-set hollow Bog-Lord maw, fangs & chartreuse eyes
+      const maw = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 0.55), mawMat);
+      maw.position.set(0, 3.85, 2.25);
+      bodyGroup.add(maw);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.26, 0.35), glowMat);
+      eyes.position.set(0, 4.65, 2.28);
+      bodyGroup.add(eyes);
+      for (const fx of [-0.45, 0, 0.45]) {
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 4), stalkMat);
+        fang.position.set(fx, 3.65, 2.45);
+        bodyGroup.add(fang);
+      }
+
+      // Huge gorilla-knuckle root arms reaching down near the ground
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-2.6, 4.75, 0.3);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(2.6, 4.75, 0.3);
+      for (const [ag, s] of [[leftArm, -1], [rightArm, 1]]) {
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.72, 2.8, 6), barkMat);
+        upper.position.set(s * 0.35, -1.35, 0.35);
+        upper.rotation.x = 0.25;
+        upper.castShadow = true;
+        ag.add(upper);
+        const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), mossMat);
+        fist.position.set(s * 0.5, -2.95, 0.75);
+        ag.add(fist);
+        const spore = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), glowMat);
+        spore.position.set(s * 0.5, -2.95, 1.55);
+        ag.add(spore);
+      }
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+
+      // 5 bioluminescent toadstool mushrooms across back & shoulders
+      const shrooms = [
+        [0, 6.45, -0.1, 2.35, violetCap],
+        [-2.05, 5.95, 0.35, 1.45, crimsonCap],
+        [2.05, 6.05, -0.2, 1.55, violetCap],
+        [-1.1, 6.1, -1.25, 1.2, crimsonCap],
+        [1.15, 5.9, -1.3, 1.25, violetCap],
+      ];
+      for (const [mx, my, mz, mr, mat] of shrooms) {
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(mr * 0.2, mr * 0.28, mr * 0.7, 5), stalkMat);
+        stalk.position.set(mx, my - mr * 0.32, mz);
+        bodyGroup.add(stalk);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(mr, mr * 0.65, 7), mat);
+        cap.position.set(mx, my + mr * 0.12, mz);
+        bodyGroup.add(cap);
+        const wart = new THREE.Mesh(new THREE.OctahedronGeometry(mr * 0.16, 0), glowMat);
+        wart.position.set(mx, my + mr * 0.25, mz + mr * 0.3);
+        bodyGroup.add(wart);
+      }
+    } else if (kind === 'golem') {
+      // Basaltus: towering WoW Mountain Giant with magma seams, mossy towering shoulders & boulder fist
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x4b4846, roughness: 0.9, metalness: 0.18, flatShading: true });
+      const darkRockMat = new THREE.MeshStandardMaterial({ color: 0x2d2a29, roughness: 0.92, flatShading: true });
+      const mossMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.88, flatShading: true });
+      const lavaMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+      for (const s of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.25, 2.5, 6), stoneMat);
+        leg.position.set(s * 1.25, 1.25, 0);
+        leg.castShadow = true;
+        bodyGroup.add(leg);
+        const knee = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68, 0), darkRockMat);
+        knee.position.set(s * 1.25, 1.75, 0.85);
+        bodyGroup.add(knee);
+      }
+
+      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4, 0), stoneMat);
+      torso.scale.set(1.34, 1.26, 1.06);
+      torso.position.set(0, 4.2, 0);
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      // Recessed amber magma seams
+      const seam1 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 2.6), lavaMat);
+      seam1.position.set(0, 4.4, 0.15);
+      seam1.rotation.z = 0.25;
+      bodyGroup.add(seam1);
+      const seam2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), lavaMat);
+      seam2.position.set(0, 3.9, 1.9);
+      bodyGroup.add(seam2);
+
+      // Towering hunched shoulders capped with moss slabs
+      for (const s of [-1, 1]) {
+        const sh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 0), stoneMat);
+        sh.position.set(s * 2.55, 5.75, -0.1);
+        sh.castShadow = true;
+        bodyGroup.add(sh);
+        const moss = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.75, 6), mossMat);
+        moss.position.set(s * 2.55, 6.85, -0.1);
+        bodyGroup.add(moss);
+      }
+
+      // Sunken angular head nestled low
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 1.3), darkRockMat);
+      head.position.set(0, 5.25, 1.6);
+      bodyGroup.add(head);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.24, 0.28), eyeMat);
+      visor.position.set(0, 5.35, 2.22);
+      bodyGroup.add(visor);
+
+      // Massive swinging forearms & boulder fists
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-2.95, 5.2, 0.1);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(2.95, 5.2, 0.1);
+      for (const [ag, s] of [[leftArm, -1], [rightArm, 1]]) {
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.88, 2.8, 6), stoneMat);
+        forearm.position.set(s * 0.2, -1.45, 0.35);
+        forearm.rotation.x = 0.28;
+        ag.add(forearm);
+        const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25, 0), darkRockMat);
+        fist.position.set(s * 0.25, -2.95, 0.85);
+        ag.add(fist);
+      }
+      // Held throwing boulder in right hand
+      const heldRock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), stoneMat);
+      heldRock.position.set(0.35, -3.25, 1.85);
+      rightArm.add(heldRock);
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+    } else if (kind === 'arcane') {
+      // Astraea: Night Elf Highborne Mage-Priestess with golden tiara, crystal mantles & rotating magenta rune sigil
+      const robeMat = new THREE.MeshStandardMaterial({ color: 0x3b1d6e, roughness: 0.55, flatShading: true });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.65, roughness: 0.3, flatShading: true });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xc4b5fd, roughness: 0.72, flatShading: true });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65, flatShading: true });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xd946ef });
+      const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
+
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.75, 3.3, 7), robeMat);
+      skirt.position.y = 1.65;
+      skirt.castShadow = true;
+      bodyGroup.add(skirt);
+
+      const tabard = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.8, 0.16), glowMat);
+      tabard.position.set(0, 1.85, 1.15);
+      tabard.rotation.x = -0.22;
+      bodyGroup.add(tabard);
+
+      const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.72, 2.0, 6), robeMat);
+      bodice.position.y = 4.15;
+      bodice.castShadow = true;
+      bodyGroup.add(bodice);
+
+      for (const s of [-1, 1]) {
+        const mantle = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), goldMat);
+        mantle.scale.set(1.2, 0.85, 0.9);
+        mantle.position.set(s * 1.38, 5.05, 0);
+        bodyGroup.add(mantle);
+        const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), glowMat);
+        shard.position.set(s * 1.65, 5.65, 0.1);
+        bodyGroup.add(shard);
+      }
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 0), skinMat);
+      head.position.set(0, 5.8, 0.15);
+      bodyGroup.add(head);
+      const hair = new THREE.Mesh(new THREE.ConeGeometry(0.72, 2.1, 6), hairMat);
+      hair.position.set(0, 5.25, -0.42);
+      hair.rotation.x = 0.25;
+      bodyGroup.add(hair);
+      const tiara = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 5, 12, Math.PI), goldMat);
+      tiara.position.set(0, 6.22, 0.3);
+      tiara.rotation.x = 0.4;
+      bodyGroup.add(tiara);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.15, 0.22), cyanGlow);
+      eyes.position.set(0, 5.85, 0.65);
+      bodyGroup.add(eyes);
+
+      for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.0, 4), skinMat);
+        ear.position.set(s * 0.8, 5.85, 0.05);
+        ear.rotation.z = -s * 1.1;
+        bodyGroup.add(ear);
+      }
+
+      // Astral crescent staff + spinning crystal orb
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5.8, 5), goldMat);
+      staff.position.set(1.45, 3.6, 0.6);
+      bodyGroup.add(staff);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), glowMat);
+      orb.position.set(1.45, 6.85, 0.6);
+      bodyGroup.add(orb);
+      bodyGroup.userData.orb = orb;
+
+      const offOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), cyanGlow);
+      offOrb.position.set(-1.35, 3.9, 1.15);
+      bodyGroup.add(offOrb);
+
+      // Rotating magenta arcane ground sigil
+      const runeCircle = new THREE.Group();
+      runeCircle.position.y = 0.08;
+      const r1 = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.95, 24), new THREE.MeshBasicMaterial({ color: 0xd946ef, side: THREE.DoubleSide, transparent: true, opacity: 0.68, depthWrite: false }));
+      r1.rotation.x = -Math.PI / 2;
+      const r2 = new THREE.Mesh(new THREE.RingGeometry(1.85, 2.1, 4), new THREE.MeshBasicMaterial({ color: 0xc084fc, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }));
+      r2.rotation.x = -Math.PI / 2;
+      const r3 = new THREE.Mesh(new THREE.RingGeometry(1.85, 2.1, 4), new THREE.MeshBasicMaterial({ color: 0x67e8f9, side: THREE.DoubleSide, transparent: true, opacity: 0.62, depthWrite: false }));
+      r3.rotation.x = -Math.PI / 2;
+      r3.rotation.z = Math.PI / 4;
+      runeCircle.add(r1, r2, r3);
+      bodyGroup.add(runeCircle);
+      bodyGroup.userData.runeCircle = runeCircle;
+    } else if (kind === 'fel') {
+      // Vaelorian: Illidari Demon Hunter with fel tattoos, blindfold, horns, twin crescent warglaives & Metamorphosis demon form
+      const armorMat = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.45, roughness: 0.45, flatShading: true });
+      const kiltMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.7, flatShading: true });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x6d5a78, roughness: 0.72, flatShading: true });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8, flatShading: true });
+      const felMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.5, flatShading: true });
+
+      for (const s of [-1, 1]) {
+        const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.44, 1.5, 6), armorMat);
+        boot.position.set(s * 0.58, 0.75, 0);
+        bodyGroup.add(boot);
+      }
+      const kilt = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.25, 1.6, 6), kiltMat);
+      kilt.position.y = 1.65;
+      bodyGroup.add(kilt);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 0.85, 2.4, 6), skinMat);
+      torso.position.y = 3.55;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      // Glowing fel tattoos across chest
+      for (const s of [-1, 1]) {
+        const tat = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.55, 0.14), felMat);
+        tat.position.set(s * 0.5, 3.65, 0.92);
+        tat.rotation.z = s * 0.35;
+        bodyGroup.add(tat);
+      }
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68, 0), skinMat);
       head.position.y = 5.4;
       bodyGroup.add(head);
-      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.18, 0.3), fel);
-      eyes.position.set(0, 5.45, 0.6);
+      const hair = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.5, 5), hairMat);
+      hair.position.set(0, 5.2, -0.5);
+      hair.rotation.x = 0.35;
+      bodyGroup.add(hair);
+      const blindfold = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.28, 0.45), armorMat);
+      blindfold.position.set(0, 5.45, 0.46);
+      bodyGroup.add(blindfold);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.12, 0.2), felMat);
+      eyes.position.set(0, 5.45, 0.65);
       bodyGroup.add(eyes);
+
       for (const s of [-1, 1]) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.4, 4), armor);
-        horn.position.set(s * 0.5, 6.2, 0.1);
-        horn.rotation.z = -s * 0.5;
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.65, 5), hornMat);
+        horn.position.set(s * 0.55, 6.25, -0.15);
+        horn.rotation.z = -s * 0.55;
+        horn.rotation.x = -0.55;
         bodyGroup.add(horn);
-        const wing = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.8, 3), armor);
-        wing.scale.set(0.2, 1.0, 1.1);
-        wing.position.set(s * 2.2, 4.4, -0.9);
-        wing.rotation.z = -s * 0.9;
-        bodyGroup.add(wing);
-        const glaive = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.12, 5, 12, Math.PI), fel);
-        glaive.position.set(s * 1.9, 2.9, 1.2);
-        glaive.rotation.y = Math.PI / 2;
-        bodyGroup.add(glaive);
       }
+
+      // Twin crescent Warglaives
+      const leftGlaive = new THREE.Group();
+      leftGlaive.position.set(-1.85, 3.1, 0.95);
+      const rightGlaive = new THREE.Group();
+      rightGlaive.position.set(1.85, 3.1, 0.95);
+      for (const gg of [leftGlaive, rightGlaive]) {
+        const blade = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.13, 5, 12, Math.PI * 1.15), felMat);
+        blade.rotation.y = Math.PI / 2;
+        blade.rotation.z = -Math.PI * 0.58;
+        gg.add(blade);
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, 0.26), armorMat);
+        gg.add(grip);
+      }
+      bodyGroup.add(leftGlaive, rightGlaive);
+      bodyGroup.userData.leftGlaive = leftGlaive;
+      bodyGroup.userData.rightGlaive = rightGlaive;
+
+      // Dynamic Metamorphosis demon form sub-group (hidden until Metamorphosis buff is active!)
+      const metaGroup = new THREE.Group();
+      metaGroup.visible = false;
+      const metaWingMat = new THREE.MeshStandardMaterial({ color: 0x3b0764, emissive: 0x581c87, emissiveIntensity: 0.6, roughness: 0.55, flatShading: true });
+      const metaEdgeMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+      const mLeftWing = new THREE.Group();
+      mLeftWing.position.set(-1.1, 4.3, -0.6);
+      const mRightWing = new THREE.Group();
+      mRightWing.position.set(1.1, 4.3, -0.6);
+      for (const [wg, s] of [[mLeftWing, -1], [mRightWing, 1]]) {
+        const membrane = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.4, 3), metaWingMat);
+        membrane.scale.set(0.18, 1.0, 1.25);
+        membrane.rotation.z = -s * (Math.PI / 2 - 0.35);
+        membrane.position.set(s * 2.4, 1.0, -0.6);
+        wg.add(membrane);
+        const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.8, 4), metaEdgeMat);
+        bone.rotation.z = -s * (Math.PI / 2 - 0.45);
+        bone.position.set(s * 2.1, 1.85, -0.2);
+        wg.add(bone);
+      }
+      const metaAura = new THREE.Mesh(
+        new THREE.OctahedronGeometry(2.8, 0),
+        new THREE.MeshBasicMaterial({ color: 0x9333ea, wireframe: true, transparent: true, opacity: 0.35 })
+      );
+      metaAura.position.y = 3.5;
+      metaGroup.add(mLeftWing, mRightWing, metaAura);
+      bodyGroup.add(metaGroup);
+      bodyGroup.userData.metaGroup = metaGroup;
+      bodyGroup.userData.metaLeftWing = mLeftWing;
+      bodyGroup.userData.metaRightWing = mRightWing;
     } else {
-      // Generic guardian fallback
       const mat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5, flatShading: true });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 5.0, 6), mat);
       body.position.y = 2.5;
@@ -949,7 +1420,7 @@
     hit.userData.actorId = actor.id;
     root.add(hit);
 
-    return { root, bodyGroup, tacticGroup, shieldDome, auraHalo, selRing, hit, isStorm };
+    return { root, bodyGroup, tacticGroup, shieldDome, auraHalo, selRing, hit, isStorm, kind };
   }
 
   class ReplayScene {
@@ -1501,6 +1972,147 @@
       }
       this._activeZoneLabels = [];
       this._gotHitIds = new Set();
+
+      // 8 pre-allocated 3D spell effect pools (zero per-frame geometry/material allocations)
+      this.spellFxGroup = new THREE.Group();
+      this.scene.add(this.spellFxGroup);
+
+      // 1. Vertical sky/rift pillars (Heaven's Wrath, Phasic Rend, Elune's Grace moonbeam)
+      this.pillarPool = [];
+      const pOutG = new THREE.CylinderGeometry(1, 1, 26, 14, 1, true);
+      const pInG = new THREE.CylinderGeometry(0.38, 0.38, 26, 10, 1, true);
+      for (let i = 0; i < 10; i++) {
+        const g = new THREE.Group();
+        const outer = new THREE.Mesh(pOutG, new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
+        const inner = new THREE.Mesh(pInG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }));
+        g.add(outer, inner);
+        g.visible = false;
+        this.spellFxGroup.add(g);
+        this.pillarPool.push({ g, outer, inner });
+      }
+
+      // 2. Jagged 6-vertex 3D lightning bolts (Storm Leap, Lightning Aura, Heaven's Wrath, Ruination)
+      this.boltPool = [];
+      for (let i = 0; i < 28; i++) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3));
+        const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.95 }));
+        m.frustumCulled = false;
+        m.visible = false;
+        this.spellFxGroup.add(m);
+        this.boltPool.push(m);
+      }
+
+      // 3. Real 3D arrows / javelins oriented along +Y (Shoot, Charged Shot, Ricochet, Rain of Arrows, Poison Spear)
+      this.arrowPool = [];
+      const aShaftG = new THREE.CylinderGeometry(0.045, 0.045, 2.0, 4);
+      const aTipG = new THREE.ConeGeometry(0.16, 0.5, 4);
+      const aFletchG = new THREE.BoxGeometry(0.32, 0.42, 0.05);
+      for (let i = 0; i < 64; i++) {
+        const g = new THREE.Group();
+        const shaftMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.95 });
+        const tipMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 });
+        const shaft = new THREE.Mesh(aShaftG, shaftMat);
+        const tip = new THREE.Mesh(aTipG, tipMat);
+        tip.position.y = 1.1;
+        const fletch = new THREE.Mesh(aFletchG, tipMat);
+        fletch.position.y = -0.85;
+        g.add(shaft, tip, fletch);
+        g.visible = false;
+        this.spellFxGroup.add(g);
+        this.arrowPool.push({ g, shaftMat, tipMat });
+      }
+
+      // 4. 3D Toadstool Mushrooms (Fungus Spore Explosion & Mycosis)
+      this.mushroomPool = [];
+      const mStalkG = new THREE.CylinderGeometry(0.24, 0.36, 1.05, 6);
+      const mCapG = new THREE.ConeGeometry(1.0, 0.82, 7);
+      const mSpotG = new THREE.OctahedronGeometry(0.16, 0);
+      for (let i = 0; i < 20; i++) {
+        const g = new THREE.Group();
+        const stalk = new THREE.Mesh(mStalkG, new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.85, flatShading: true }));
+        stalk.position.y = 0.52;
+        const capMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, emissive: 0x4c1d95, emissiveIntensity: 0.65, roughness: 0.6, flatShading: true });
+        const cap = new THREE.Mesh(mCapG, capMat);
+        cap.position.y = 1.25;
+        const spotMat = new THREE.MeshBasicMaterial({ color: 0xa3e635 });
+        for (let k = 0; k < 3; k++) {
+          const ang = (k * Math.PI * 2) / 3;
+          const sp = new THREE.Mesh(mSpotG, spotMat);
+          sp.position.set(Math.cos(ang) * 0.48, 1.32, Math.sin(ang) * 0.48);
+          g.add(sp);
+        }
+        g.add(stalk, cap);
+        g.visible = false;
+        this.spellFxGroup.add(g);
+        this.mushroomPool.push({ g, capMat });
+      }
+
+      // 5. Translucent 3D gas/spore clouds & arcane/energy orbs
+      this.cloudPool = [];
+      const cloudG = new THREE.IcosahedronGeometry(1.0, 0);
+      for (let i = 0; i < 48; i++) {
+        const m = new THREE.Mesh(
+          cloudG,
+          new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.55, depthWrite: false })
+        );
+        m.visible = false;
+        this.spellFxGroup.add(m);
+        this.cloudPool.push(m);
+      }
+
+      // 6. Craggy boulders (14) & jagged stone spikes (16) (Boulder Toss, Avalanche Wave, Curse of the Mountain)
+      this.boulderPool = [];
+      const rockG = new THREE.DodecahedronGeometry(1.0, 0);
+      for (let i = 0; i < 14; i++) {
+        const m = new THREE.Mesh(
+          rockG,
+          new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.92, flatShading: true })
+        );
+        m.castShadow = true;
+        m.visible = false;
+        this.spellFxGroup.add(m);
+        this.boulderPool.push(m);
+      }
+      this.spikePool = [];
+      const spikeG = new THREE.ConeGeometry(0.55, 2.2, 5);
+      for (let i = 0; i < 16; i++) {
+        const m = new THREE.Mesh(
+          spikeG,
+          new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9, flatShading: true })
+        );
+        m.visible = false;
+        this.spellFxGroup.add(m);
+        this.spikePool.push(m);
+      }
+
+      // 7. Tapered cones for Entangling Roots, Thorns Aura briars, Fel Fire flames, Force of Nature saplings
+      this.coneFxPool = [];
+      const coneFxG = new THREE.ConeGeometry(0.32, 2.2, 4);
+      coneFxG.translate(0, 1.1, 0);
+      for (let i = 0; i < 40; i++) {
+        const m = new THREE.Mesh(
+          coneFxG,
+          new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.85, depthWrite: false })
+        );
+        m.visible = false;
+        this.spellFxGroup.add(m);
+        this.coneFxPool.push(m);
+      }
+
+      // 8. Sweeping crescent slash waves / spinning glaives (Wild Slash, Putrid Strike, Rupture, Chaotic Attack, Glaive)
+      this.slashPool = [];
+      const slashG = new THREE.TorusGeometry(1.0, 0.11, 4, 14, Math.PI * 0.82);
+      slashG.rotateX(Math.PI / 2);
+      for (let i = 0; i < 16; i++) {
+        const m = new THREE.Mesh(
+          slashG,
+          new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })
+        );
+        m.visible = false;
+        this.spellFxGroup.add(m);
+        this.slashPool.push(m);
+      }
     }
 
     _bindEvents() {
@@ -1693,6 +2305,7 @@
             const p = 1 + Math.sin(this.elapsedAnim * 8) * 0.08;
             m.auraHalo.scale.set(p, p, 1);
           }
+          // Boss animations: wing flapping, arcane rune spin, Metamorphosis transformation, idle/cast motion
           if (m.isStorm) {
             m.bodyGroup.position.y = Math.sin(this.elapsedAnim * 3.2) * 0.45;
             const flapRate = leap ? 14 : (s.shielded ? 2.2 : 5.4);
@@ -1704,13 +2317,48 @@
               m.bodyGroup.userData.shards.rotation.y = this.elapsedAnim * (s.lightningAura ? 3.2 : 1.4);
             }
           }
+          if (m.kind === 'arcane') {
+            if (m.bodyGroup.userData.runeCircle) m.bodyGroup.userData.runeCircle.rotation.y = this.elapsedAnim * 0.85;
+            if (m.bodyGroup.userData.orb) m.bodyGroup.userData.orb.rotation.y = this.elapsedAnim * 2.4;
+          } else if (m.kind === 'treant' && m.bodyGroup.userData.orb) {
+            const pOrb = 1 + Math.sin(this.elapsedAnim * 4.5) * 0.16;
+            m.bodyGroup.userData.orb.scale.setScalar(pOrb);
+            m.bodyGroup.userData.orb.rotation.y = this.elapsedAnim * 1.8;
+          } else if (m.kind === 'archer' && m.bodyGroup.userData.nockedArrow) {
+            const isCharged = !!(s.cast && s.cast.active && s.cast.name === 'Charged Shot');
+            m.bodyGroup.userData.nockedArrow.visible = !s.shielded && !s.dead;
+            m.bodyGroup.userData.nockedArrow.scale.setScalar(isCharged ? 1.45 : 1.0);
+            if (m.bodyGroup.userData.nockedTipMat) {
+              m.bodyGroup.userData.nockedTipMat.color.setHex(isCharged ? 0xff4d6d : 0xe879f9);
+            }
+          } else if (m.kind === 'fungal' || m.kind === 'golem') {
+            const isCast = !!(s.cast && s.cast.active);
+            const sway = Math.sin(this.elapsedAnim * (isCast ? 7.5 : 2.2)) * (isCast ? 0.34 : 0.08);
+            if (m.bodyGroup.userData.leftArm) m.bodyGroup.userData.leftArm.rotation.x = isCast ? -0.45 + sway : sway;
+            if (m.bodyGroup.userData.rightArm) m.bodyGroup.userData.rightArm.rotation.x = isCast ? -0.45 - sway : -sway;
+          } else if (m.kind === 'fel') {
+            const isMeta = !!(state.activeBossAuras && state.activeBossAuras.some((ba) => ba[2] === a.id && ba[3] === 'Metamorphosis'));
+            if (m.bodyGroup.userData.metaGroup) {
+              m.bodyGroup.userData.metaGroup.visible = isMeta && !s.dead;
+              if (isMeta) {
+                const mf = Math.sin(this.elapsedAnim * 6.2) * 0.36;
+                if (m.bodyGroup.userData.metaLeftWing) m.bodyGroup.userData.metaLeftWing.rotation.z = -mf;
+                if (m.bodyGroup.userData.metaRightWing) m.bodyGroup.userData.metaRightWing.rotation.z = mf;
+              }
+            }
+            const targetScale = isMeta ? 1.22 : 1.0;
+            m.bodyGroup.scale.setScalar(targetScale);
+            const gSway = Math.sin(this.elapsedAnim * (isMeta ? 5.5 : 3.0)) * 0.25;
+            if (m.bodyGroup.userData.leftGlaive) m.bodyGroup.userData.leftGlaive.rotation.x = gSway;
+            if (m.bodyGroup.userData.rightGlaive) m.bodyGroup.userData.rightGlaive.rotation.x = -gSway;
+          }
           // Collapse boss only when dead (kill or mid-fight council boss death)
           if (s.dead) {
             m.bodyGroup.rotation.x = Math.PI / 2.2;
             m.bodyGroup.position.y = -1.2;
           } else {
             m.bodyGroup.rotation.x = 0;
-            if (!m.isStorm) m.bodyGroup.position.y = 0;
+            if (!m.isStorm) m.bodyGroup.position.y = Math.sin(this.elapsedAnim * 2.0 + a.id) * 0.08;
           }
         } else {
           // Player dead/alive & walk bob
@@ -1860,8 +2508,10 @@
       }
 
       // 6. Render pooled timed VFX & FFXIV-style coaching telegraphs
+      this._resetSpellPools();
       this._renderVFX(state);
       this._renderTelegraphs(state);
+      this._hideUnusedSpellPools();
 
       // 7. Camera controls (WASD pan + follow + OrbitControls)
       this._updateCamera(state, dt);
@@ -1869,6 +2519,132 @@
       // 8. Render WebGL + 2D screen overlay
       this.renderer.render(this.scene, this.camera);
       this._renderOverlay2D(state);
+    }
+
+    _resetSpellPools() {
+      this._fx = { pi: 0, bi: 0, ai: 0, mi: 0, cli: 0, rki: 0, spi: 0, cfi: 0, sli: 0 };
+    }
+
+    _hideUnusedSpellPools() {
+      const f = this._fx;
+      for (let i = f.pi; i < this.pillarPool.length; i++) this.pillarPool[i].g.visible = false;
+      for (let i = f.bi; i < this.boltPool.length; i++) this.boltPool[i].visible = false;
+      for (let i = f.ai; i < this.arrowPool.length; i++) this.arrowPool[i].g.visible = false;
+      for (let i = f.mi; i < this.mushroomPool.length; i++) this.mushroomPool[i].g.visible = false;
+      for (let i = f.cli; i < this.cloudPool.length; i++) this.cloudPool[i].visible = false;
+      for (let i = f.rki; i < this.boulderPool.length; i++) this.boulderPool[i].visible = false;
+      for (let i = f.spi; i < this.spikePool.length; i++) this.spikePool[i].visible = false;
+      for (let i = f.cfi; i < this.coneFxPool.length; i++) this.coneFxPool[i].visible = false;
+      for (let i = f.sli; i < this.slashPool.length; i++) this.slashPool[i].visible = false;
+    }
+
+    _putPillar(x, z, r, outCol, inCol, op) {
+      if (this._fx.pi >= this.pillarPool.length) return;
+      const p = this.pillarPool[this._fx.pi++];
+      p.g.visible = true;
+      p.g.position.set(x, 13, z);
+      p.g.scale.set(r, 1, r);
+      p.outer.material.color.setHex(outCol);
+      p.outer.material.opacity = op * 0.6;
+      p.inner.material.color.setHex(inCol);
+      p.inner.material.opacity = op;
+    }
+
+    _putBolt(x0, y0, z0, x1, y1, z1, jitter, col, op, seedPhase = 0) {
+      if (this._fx.bi >= this.boltPool.length) return;
+      const m = this.boltPool[this._fx.bi++];
+      m.visible = true;
+      const arr = m.geometry.attributes.position.array;
+      const steps = 5;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const env = i === 0 || i === steps ? 0 : Math.sin(u * Math.PI);
+        const w = this.elapsedAnim * 24 + seedPhase + i * 2.3;
+        arr[i * 3] = x0 + (x1 - x0) * u + Math.sin(w) * jitter * env;
+        arr[i * 3 + 1] = y0 + (y1 - y0) * u + Math.cos(w * 1.37) * jitter * 0.65 * env;
+        arr[i * 3 + 2] = z0 + (z1 - z0) * u + Math.sin(w * 1.71 + 1.1) * jitter * env;
+      }
+      m.geometry.attributes.position.needsUpdate = true;
+      m.material.color.setHex(col);
+      m.material.opacity = op;
+    }
+
+    _putArrow(x0, y0, z0, x1, y1, z1, scale, shaftCol, tipCol, op) {
+      if (this._fx.ai >= this.arrowPool.length) return;
+      this._vA.set(x0, y0, z0);
+      this._vB.set(x1, y1, z1);
+      this._vDir.subVectors(this._vB, this._vA);
+      const len = this._vDir.length();
+      if (len < 0.05) return;
+      const a = this.arrowPool[this._fx.ai++];
+      a.g.visible = true;
+      a.g.position.copy(this._vB);
+      a.g.scale.setScalar(scale);
+      a.g.quaternion.setFromUnitVectors(this._vUp, this._vDir.divideScalar(len));
+      a.shaftMat.color.setHex(shaftCol);
+      a.shaftMat.opacity = op;
+      a.tipMat.color.setHex(tipCol);
+      a.tipMat.opacity = op;
+    }
+
+    _putMushroom(x, z, scale, capCol = 0x9333ea) {
+      if (this._fx.mi >= this.mushroomPool.length) return;
+      const m = this.mushroomPool[this._fx.mi++];
+      m.g.visible = true;
+      m.g.position.set(x, 0, z);
+      m.g.scale.setScalar(scale);
+      m.capMat.color.setHex(capCol);
+    }
+
+    _putCloud(x, y, z, r, col, op) {
+      if (this._fx.cli >= this.cloudPool.length) return;
+      const m = this.cloudPool[this._fx.cli++];
+      m.visible = true;
+      m.position.set(x, y, z);
+      m.scale.setScalar(r);
+      m.material.color.setHex(col);
+      m.material.opacity = op;
+    }
+
+    _putBoulder(x, y, z, r, rot) {
+      if (this._fx.rki >= this.boulderPool.length) return;
+      const m = this.boulderPool[this._fx.rki++];
+      m.visible = true;
+      m.position.set(x, y, z);
+      m.scale.setScalar(r);
+      m.rotation.set(rot, rot * 1.4, rot * 0.7);
+    }
+
+    _putSpike(x, y, z, sx, sy, rz, rx, col = 0x57534e) {
+      if (this._fx.spi >= this.spikePool.length) return;
+      const m = this.spikePool[this._fx.spi++];
+      m.visible = true;
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sx);
+      m.rotation.set(rx, 0, rz);
+      m.material.color.setHex(col);
+    }
+
+    _putConeFx(x, y, z, rx, ry, rz, sx, sy, col, op) {
+      if (this._fx.cfi >= this.coneFxPool.length) return;
+      const m = this.coneFxPool[this._fx.cfi++];
+      m.visible = true;
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      m.scale.set(sx, sy, sx);
+      m.material.color.setHex(col);
+      m.material.opacity = op;
+    }
+
+    _putSlash(x, y, z, rx, ry, rz, r, col, op) {
+      if (this._fx.sli >= this.slashPool.length) return;
+      const m = this.slashPool[this._fx.sli++];
+      m.visible = true;
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      m.scale.setScalar(r);
+      m.material.color.setHex(col);
+      m.material.opacity = op;
     }
 
     _renderVFX(state) {
@@ -1887,6 +2663,7 @@
       }
 
       const t = state.t;
+      const abTable = this.data.ab;
       const putRing = (x, z, r, col, op, y = 0.11) => {
         if (ri >= this.ringPool.length) return;
         const m = this.ringPool[ri++];
@@ -1927,46 +2704,56 @@
       };
 
       for (const v of state.activeVfx) {
-        const [vt, kind, sid, tid, vx, vz] = v;
+        const [vt, kind, sid, tid, vx, vz, aidx] = v;
         const age = t - vt;
         const ss = state.actors.get(sid);
         const ts = state.actors.get(tid);
+        const abName = aidx != null ? (abTable[aidx] || '') : '';
 
         if (kind === 1 && ss && ts && age <= 0.42) {
-          // Boss Shoot arrow
+          // Boss Shoot: real flying silver-gold 3D arrow + faint trail
           const u = age / 0.42;
           const x = ss.renderX + (ts.renderX - ss.renderX) * u;
           const z = ss.renderZ + (ts.renderZ - ss.renderZ) * u;
-          const x0 = ss.renderX + (ts.renderX - ss.renderX) * Math.max(0, u - 0.22);
-          const z0 = ss.renderZ + (ts.renderZ - ss.renderZ) * Math.max(0, u - 0.22);
-          putLine(x0, 3.6 - u * 1.9, z0, x, 3.6 - u * 1.9, z, 0xfef08a, 1 - u * 0.4);
-        } else if (kind === 3 && ss && ts && age <= 0.75) {
-          // Charged Shot impact flash
-          const u = age / 0.75;
-          putLine(ss.renderX, 3.8, ss.renderZ, ts.renderX, 1.6, ts.renderZ, 0xff4d6d, 1 - u);
+          const y = 3.8 + (1.6 - 3.8) * u;
+          this._putArrow(ss.renderX, 3.8, ss.renderZ, x, y, z, 1.0, 0xe2e8f0, 0xfef08a, 1 - u * 0.35);
+          putLine(ss.renderX, 3.8, ss.renderZ, x, y, z, 0xfef08a, (1 - u) * 0.45);
+        } else if (kind === 3 && ss && ts && age <= 0.78) {
+          // Charged Shot: blazing oversized crimson-gold 3D sniper arrow + shockwaves
+          const u = age / 0.78;
+          const flyU = Math.min(1, u / 0.28);
+          const ax = ss.renderX + (ts.renderX - ss.renderX) * flyU;
+          const az = ss.renderZ + (ts.renderZ - ss.renderZ) * flyU;
+          const ay = 3.8 + (1.5 - 3.8) * flyU;
+          this._putArrow(ss.renderX, 3.8, ss.renderZ, ax, ay, az, 1.85, 0xfef08a, 0xff1e42, 1 - u * 0.6);
+          putLine(ss.renderX, 3.8, ss.renderZ, ts.renderX, 1.5, ts.renderZ, 0xff4d6d, 1 - u);
           putRing(ts.renderX, ts.renderZ, 1.5 + u * 6.5, 0xff4d6d, 1 - u);
-          putDisc(ts.renderX, ts.renderZ, 1.2 + u * 4.5, 0xffd166, (1 - u) * 0.4);
+          putDisc(ts.renderX, ts.renderZ, 1.2 + u * 4.5, 0xffd166, (1 - u) * 0.42);
         } else if (kind === 4 && age <= 2.4) {
-          // Rain of Arrows AoE
+          // Rain of Arrows: 12 real 3D silver-cyan feathered arrows falling into the 7 yd pool
           const u = age / 2.4;
           const fade = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85;
-          putDisc(vx, vz, 5.2, 0x64dfdf, fade * 0.26);
-          putRing(vx, vz, 5.2, 0x99f6e4, fade * 0.75);
-          // 4 falling arrow streaks
-          for (let k = 0; k < 4; k++) {
-            const ang = k * 1.57 + age * 2.5;
-            const rr = 1.6 + (k % 2) * 2.1;
+          putDisc(vx, vz, 6.4, 0x64dfdf, fade * 0.26);
+          putRing(vx, vz, 6.8, 0x99f6e4, fade * 0.75);
+          for (let k = 0; k < 12; k++) {
+            const ang = k * 0.5236 + Math.floor(age * 2.5) * 0.4;
+            const rr = 1.1 + (k % 3) * 1.95;
             const ax = vx + Math.cos(ang) * rr;
             const az = vz + Math.sin(ang) * rr;
-            const fall = ((age * 3.8 + k * 0.27) % 1);
-            const ay = 14 * (1 - fall);
-            putLine(ax + 0.5, ay + 2.4, az + 0.5, ax, ay, az, 0xe0f2fe, fade * 0.8);
+            const fall = ((age * 3.2 + k * 0.19) % 1);
+            const ay = fall < 0.72 ? 15 * (1 - fall / 0.72) : 0.1;
+            this._putArrow(ax + 2.6, ay + 11.5, az + 2.6, ax, ay, az, 0.82, 0xcbd5e1, 0x64dfdf, fade * 0.9);
           }
         } else if (kind === 5 && age <= 1.2) {
-          // Storm Leap slam shockwave
+          // Storm Leap: 6 jagged radial 3D blue-white lightning bolts + shockwave
           const u = age / 1.2;
           putRing(vx, vz, 2.0 + u * 10.5, 0x4cc9f0, 1 - u);
-          putDisc(vx, vz, 2.0 + u * 7.5, 0x38bdf8, (1 - u) * 0.32);
+          putDisc(vx, vz, 2.0 + u * 7.5, 0x38bdf8, (1 - u) * 0.34);
+          for (let k = 0; k < 6; k++) {
+            const ang = (k / 6) * Math.PI * 2 + vt;
+            const len = 3.0 + u * 6.5;
+            this._putBolt(vx, 1.8, vz, vx + Math.cos(ang) * len, 0.35, vz + Math.sin(ang) * len, 1.15, k % 2 === 0 ? 0xffffff : 0x7dd3fc, 1 - u, k * 1.7);
+          }
         } else if (kind === 6 && ss && ts && age <= 0.55) {
           // Player ranged projectile
           const u = age / 0.55;
@@ -1987,39 +2774,173 @@
           this.rezPillar.position.set(ts.renderX, 14, ts.renderZ);
           this.rezPillar.material.opacity = fade * 0.58;
           putRing(ts.renderX, ts.renderZ, 2.0 + u * 6.0, 0x6ee7b7, fade);
-        } else if (kind === 9 && age <= 1.2) {
-          // Ruination pulse from Stormwraith
-          const u = age / 1.2;
-          putRing(vx, vz, 3.0 + u * 24, 0xff924c, (1 - u) * 0.7);
-        } else if (kind === 10 && ts && age <= 0.7) {
-          // Rupture slash ring
-          const u = age / 0.7;
+        } else if (kind === 9 && age <= 1.25) {
+          // Ruination: dark crimson-purple ground pulse + shadow lightning
+          const u = age / 1.25;
+          putDisc(vx, vz, 3.0 + u * 18, 0x581c87, (1 - u) * 0.22);
+          putRing(vx, vz, 3.0 + u * 24, 0xbe123c, (1 - u) * 0.75);
+          for (let k = 0; k < 4; k++) {
+            const ang = (k / 4) * Math.PI * 2 + vt;
+            const r = 4 + u * 16;
+            this._putBolt(vx, 3.2, vz, vx + Math.cos(ang) * r, 0.3, vz + Math.sin(ang) * r, 1.4, 0xe879f9, 1 - u, k * 2.1);
+          }
+        } else if (kind === 10 && ts && age <= 0.72) {
+          // Rupture: 3 parallel crimson talon-rake slash arcs across tank
+          const u = age / 0.72;
+          for (let k = -1; k <= 1; k++) {
+            this._putSlash(ts.renderX + k * 0.45, 1.6 + k * 0.3, ts.renderZ, 0.55, (ss ? Math.PI / 2 + ss.facing : 0) + u * 1.4, 0.4, 1.85, 0xef4444, 1 - u);
+          }
           putRing(ts.renderX, ts.renderZ, 1.2 + u * 2.8, 0xff595e, 1 - u);
-        } else if (kind >= 11 && kind <= 15 && age <= 1.2) {
-          // Generic boss ability AoE rings (11 amber, 12 emerald, 13 toxic lime/spore, 14 violet arcane, 15 red slam)
-          const u = age / 1.2;
-          const cols = { 11: 0xf59e0b, 12: 0x34d399, 13: 0xa3e635, 14: 0xc084fc, 15: 0xff595e };
-          const maxR = kind === 13 ? 4.8 : (kind === 11 ? 9.5 : 6.8);
-          putRing(vx, vz, 1.5 + u * maxR, cols[kind], (1 - u) * 0.85);
-          putDisc(vx, vz, 1.2 + u * (maxR * 0.75), cols[kind], (1 - u) * 0.22);
+        } else if (kind >= 11 && kind <= 15 && age <= 1.35) {
+          // Specific recognisable 3D boss skill effects
+          const u = age / 1.35;
+          const fade = 1 - u;
+          if (abName === "Heaven's Wrath") {
+            // Massive celestial cyan-gold vertical sky pillar + 4 sky-lightning bolts
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            this._putPillar(bx, bz, 3.8 * (1 - u * 0.35), 0x38bdf8, 0xfef08a, fade * 0.85);
+            for (let k = 0; k < 4; k++) {
+              const ang = (k / 4) * Math.PI * 2 + vt;
+              this._putBolt(bx + Math.cos(ang) * 2.2, 22, bz + Math.sin(ang) * 2.2, bx + Math.cos(ang) * 14 * u, 0.3, bz + Math.sin(ang) * 14 * u, 1.8, k % 2 === 0 ? 0x7dd3fc : 0xfef08a, fade, k);
+            }
+          } else if (abName === 'Entangling Roots') {
+            const rx = ts ? ts.renderX : vx, rz = ts ? ts.renderZ : vz;
+            for (let k = 0; k < 4; k++) {
+              const ang = (k / 4) * Math.PI * 2 + 0.3;
+              this._putConeFx(rx + Math.cos(ang) * 0.9, 0, rz + Math.sin(ang) * 0.9, 0.35, -ang, 0, 1.0, 1.1, k % 2 === 0 ? 0x15803d : 0x65a30d, fade);
+            }
+          } else if (abName === 'Force of Nature') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            putRing(bx, bz, 2.0 + u * 8.0, 0x34d399, fade * 0.8);
+            for (let k = 0; k < 3; k++) {
+              const ang = (k / 3) * Math.PI * 2 + vt;
+              this._putConeFx(bx + Math.cos(ang) * 4.5, 0, bz + Math.sin(ang) * 4.5, 0, 0, 0, 1.8, 1.45 * Math.min(1, u * 3), 0x22c55e, fade);
+            }
+          } else if (abName === 'Wild Slash') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            this._putSlash(bx + Math.cos(-bf) * 3.2, 2.2, bz + Math.sin(-bf) * 3.2, 0.15, Math.PI / 2 + bf + (u - 0.5) * 1.3, 0.15, 5.2, 0x34d399, fade);
+          } else if (abName === 'Spore Explosion') {
+            // 6 billowing chartreuse & violet spore cloud puffs
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              const rr = 1.0 + u * 5.8;
+              this._putCloud(vx + Math.cos(ang) * rr, 1.0 + u * 4.5 + (k % 2) * 0.9, vz + Math.sin(ang) * rr, 1.2 + u * 1.4, k % 2 === 0 ? 0xa3e635 : 0xa855f7, fade * 0.65);
+            }
+          } else if (abName === 'Rotting Breath') {
+            // 9 billowing toxic plague clouds fanning along the 12 yd frontal cone
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            for (let k = 0; k < 9; k++) {
+              const fan = ((k % 3) - 1) * 0.36;
+              const ang = -bf + fan;
+              const dist = 2.4 + (k / 8) * 10.5 * Math.min(1, u * 1.6);
+              this._putCloud(bx + Math.cos(ang) * dist, 1.8 + u * 2.2 + (k % 3) * 0.5, bz + Math.sin(ang) * dist, 1.0 + (k / 8) * 1.5, k % 2 === 0 ? 0x84cc16 : 0x4d7c0f, fade * 0.62);
+            }
+          } else if (abName === 'Mycosis') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            this._putMushroom(bx + 2.2, bz + 2.2, 0.9 + u * 0.4, 0x7e22ce);
+            this._putCloud(bx, 3.2 + u * 2.5, bz, 2.2 + u * 2.0, 0xa3e635, fade * 0.45);
+          } else if (abName === 'Putrid Strike') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            this._putSlash(tx, 2.0, tz, 0.85, (ss ? Math.PI / 2 + ss.facing : 0), 0.7, 2.8, 0xef4444, fade);
+            this._putCloud(tx, 1.5 + u * 1.8, tz, 1.4, 0x84cc16, fade * 0.55);
+          } else if (abName === 'Boulder Toss') {
+            // 5 outward-flying shattered granite chunks on impact
+            for (let k = 0; k < 5; k++) {
+              const ang = (k / 5) * Math.PI * 2 + vt;
+              const rr = 0.8 + u * 5.2;
+              const ry = Math.max(0.4, 4 * u * (1 - u) * 3.8);
+              this._putBoulder(vx + Math.cos(ang) * rr, ry, vz + Math.sin(ang) * rr, 0.65 * fade + 0.15, age * 5 + k);
+            }
+          } else if (abName === 'Avalanche Wave') {
+            // 10 jagged stone spikes erupting around the expanding shockwave
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const wr = 3.0 + u * 28.0;
+            for (let k = 0; k < 10; k++) {
+              const ang = (k / 10) * Math.PI * 2 + vt * 0.5;
+              this._putSpike(bx + Math.cos(ang) * wr, 0.8 * fade, bz + Math.sin(ang) * wr, 1.1, 1.4 * fade + 0.2, 0.15, 0, 0x78716c);
+            }
+          } else if (abName === 'Arcane Bloom') {
+            // 6 flying arcane crystal bursts across the 8 yd circle
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              const rr = 1.2 + u * 6.5;
+              this._putCloud(vx + Math.cos(ang) * rr, 1.2 + u * 3.0, vz + Math.sin(ang) * rr, 0.9 * fade + 0.3, k % 2 === 0 ? 0xd946ef : 0x67e8f9, fade * 0.72);
+            }
+          } else if (abName === 'Phasic Rend') {
+            // 3 vertical magenta-violet dimensional rift pillars
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            for (let k = 0; k < 3; k++) {
+              const ang = (k / 3) * Math.PI * 2 + vt;
+              this._putPillar(bx + Math.cos(ang) * 5.0, bz + Math.sin(ang) * 5.0, 1.35 * fade + 0.3, 0xc084fc, 0xf5d0fe, fade * 0.75);
+            }
+          } else if (abName === 'Fel Fire' || abName === 'Fel Kindling') {
+            // 5 flickering neon-green 3D fel-flame tongues
+            for (let k = 0; k < 5; k++) {
+              const ang = (k / 5) * Math.PI * 2 + age * 2.0;
+              const rr = k === 0 ? 0 : 2.2 + (k % 2) * 1.4;
+              const fl = 0.8 + Math.sin(this.elapsedAnim * 14 + k) * 0.3;
+              this._putConeFx(vx + Math.cos(ang) * rr, 0, vz + Math.sin(ang) * rr, 0, ang, 0, 1.4, 1.5 * fl * fade + 0.3, k % 2 === 0 ? 0x22c55e : 0x86efac, fade * 0.88);
+            }
+          } else if (abName === 'Chaotic Attack' || abName === 'Chaos Brand') {
+            // Crossed X-shaped fel-green + fiery orange warglaive slash arcs
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            this._putSlash(bx + Math.cos(-bf) * 2.8, 2.2, bz + Math.sin(-bf) * 2.8, 0.5, Math.PI / 2 + bf, 0.55, 4.4, 0x4ade80, fade);
+            this._putSlash(bx + Math.cos(-bf) * 2.8, 2.2, bz + Math.sin(-bf) * 2.8, 0.5, Math.PI / 2 + bf, -0.55, 4.4, 0xf97316, fade);
+          } else if (abName === 'Curse of the Mountain') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            for (let k = 0; k < 3; k++) {
+              const ang = (k / 3) * Math.PI * 2;
+              this._putSpike(tx + Math.cos(ang) * 1.3, 0.6 * fade, tz + Math.sin(ang) * 1.3, 0.7, 1.0 * fade + 0.2, 0.25, 0, 0x7e22ce);
+            }
+          } else if (abName === 'Glaive') {
+            // Spinning horizontal 3-bladed silver-violet moonglaive
+            const gx = ts ? ts.renderX : vx, gz = ts ? ts.renderZ : vz;
+            this._putSlash(gx, 1.8, gz, 0, this.elapsedAnim * 12, 0, 2.4, 0xc084fc, fade);
+            this._putSlash(gx, 1.8, gz, 0, this.elapsedAnim * 12 + Math.PI, 0, 2.4, 0xe2e8f0, fade);
+          } else if (abName === 'Poison Spear') {
+            const px = ts ? ts.renderX : vx, pz = ts ? ts.renderZ : vz;
+            this._putArrow(px + 3, 9.0 * (1 - Math.min(1, u * 2.2)) + 0.5, pz + 3, px, 0.4, pz, 1.45, 0x4ade80, 0xa3e635, fade);
+            this._putCloud(px, 1.2 + u * 1.5, pz, 1.8 * u + 0.5, 0x22c55e, fade * 0.55);
+          } else {
+            const cols = { 11: 0xf59e0b, 12: 0x34d399, 13: 0xa3e635, 14: 0xc084fc, 15: 0xff595e };
+            const maxR = kind === 13 ? 4.8 : (kind === 11 ? 9.5 : 6.8);
+            putRing(vx, vz, 1.5 + u * maxR, cols[kind], fade * 0.85);
+            putDisc(vx, vz, 1.2 + u * (maxR * 0.75), cols[kind], fade * 0.22);
+          }
         }
       }
 
-      // Ricochet bouncing chains
+      // Ricochet: visible glowing dark-violet Black Arrow sequentially bouncing across chain targets
       for (const rc of state.activeRicochet) {
         const [rt, targets] = rc;
         const age = t - rt;
-        if (age < 0 || age > 1.1) continue;
-        const fade = 1 - age / 1.1;
+        if (age < 0 || age > 1.15) continue;
+        const fade = 1 - age / 1.15;
         const bs = state.actors.get(97);
-        let prev = bs ? { x: bs.renderX, y: 3.6, z: bs.renderZ } : null;
+        const pts = [];
+        if (bs) pts.push({ x: bs.renderX, y: 3.6, z: bs.renderZ });
         for (const tid of targets) {
           const ts = state.actors.get(tid);
-          if (!ts) continue;
-          const cur = { x: ts.renderX, y: 1.8, z: ts.renderZ };
-          if (prev) putLine(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z, 0xc77dff, fade * 0.95);
-          putRing(cur.x, cur.z, 1.4, 0xc77dff, fade * 0.75);
-          prev = cur;
+          if (ts) pts.push({ x: ts.renderX, y: 1.8, z: ts.renderZ });
+        }
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          putLine(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, 0xc77dff, fade * 0.92);
+          putRing(p1.x, p1.z, 1.4, 0xc77dff, fade * 0.78);
+        }
+        if (pts.length >= 2) {
+          const segs = pts.length - 1;
+          const posF = Math.min(segs - 0.001, (age / 0.85) * segs);
+          const si = Math.floor(posF);
+          const su = posF - si;
+          const a = pts[si], b = pts[si + 1];
+          const cx = a.x + (b.x - a.x) * su;
+          const cy = a.y + (b.y - a.y) * su + Math.sin(su * Math.PI) * 1.4;
+          const cz = a.z + (b.z - a.z) * su;
+          this._putArrow(a.x, a.y, a.z, cx, cy, cz, 1.25, 0x3b0764, 0xe879f9, fade);
         }
       }
 
@@ -2042,7 +2963,20 @@
         for (; bai < this.bossAuraPool.length; bai++) this.bossAuraPool[bai].g.visible = false;
       };
 
-      // Persistent boss aura rings (Lightning Aura, Thorns Aura, Prismatic Aegis, Metamorphosis)
+      // Persistent boss aura rings (Lightning Aura, Thorns Aura, Prismatic Aegis, Metamorphosis) + Elune's Grace moonbeam
+      if (this.opts.telegraphs) {
+        for (const bid of this.bossIds) {
+          const bs = state.actors.get(bid);
+          if (bs && bs.shielded && !bs.dead) {
+            this._putPillar(bs.renderX, bs.renderZ, 2.2, 0xe2e8f0, 0xf8fafc, 0.24);
+          }
+        }
+        if (state.activeLeap && this.bossSet.has(96)) {
+          const leap = state.activeLeap;
+          const bs = state.actors.get(96);
+          if (bs) this._putBolt(leap[2], 3.5, leap[3], bs.renderX, bs.renderY + 2.5, bs.renderZ, 1.1, 0x7dd3fc, 0.9, 1.0);
+        }
+      }
       if (this.opts.telegraphs && state.activeBossAuras) {
         for (const ba of state.activeBossAuras) {
           if (bai >= this.bossAuraPool.length) break;
@@ -2062,6 +2996,20 @@
             item.dome.scale.setScalar(rad * 0.78);
             item.dome.position.y = 4.0;
             item.dome.rotation.y = this.elapsedAnim * 1.4;
+            for (let k = 0; k < 4; k++) {
+              const ang = this.elapsedAnim * 2.2 + (k * Math.PI) / 2;
+              this._putCloud(bs.renderX + Math.cos(ang) * (rad * 0.75), 3.6 + Math.sin(ang * 2) * 0.6, bs.renderZ + Math.sin(ang) * (rad * 0.75), 0.52, k % 2 === 0 ? 0xe879f9 : 0x67e8f9, 0.85);
+            }
+          } else if (name === 'Lightning Aura') {
+            for (let k = 0; k < 5; k++) {
+              const ang = (k / 5) * Math.PI * 2 + this.elapsedAnim * 1.7;
+              this._putBolt(bs.renderX, 3.6, bs.renderZ, bs.renderX + Math.cos(ang) * rad, 0.45, bs.renderZ + Math.sin(ang) * rad, 0.95, k % 2 === 0 ? 0x38bdf8 : 0xe0f2fe, 0.75, k * 1.3);
+            }
+          } else if (name === 'Thorns Aura') {
+            for (let k = 0; k < 10; k++) {
+              const ang = (k / 10) * Math.PI * 2 + this.elapsedAnim * 0.25;
+              this._putConeFx(bs.renderX + Math.cos(ang) * rad, 0, bs.renderZ + Math.sin(ang) * rad, 0.55, -ang + Math.PI / 2, 0, 0.75, 0.65, k % 2 === 0 ? 0x4ade80 : 0x854d0e, 0.85);
+            }
           }
           if (this.opts.zoneLabels) {
             this._activeZoneLabels.push({
@@ -2114,6 +3062,20 @@
           item.inner.material.opacity = fade * (flash ? 0.55 : (charging ? 0.14 + prog * 0.22 : 0.18));
 
           if (charging) {
+            if (abName === 'Spore Explosion') {
+              const pulse = 0.55 + prog * 0.9 + Math.sin(this.elapsedAnim * 16) * 0.08;
+              this._putMushroom(x, z, pulse, 0x9333ea);
+            } else if (abName === 'Boulder Toss') {
+              const g73 = state.actors.get(73);
+              const sx = g73 ? g73.renderX : x;
+              const sz = g73 ? g73.renderZ : (z - 14);
+              const rx = sx + (x - sx) * prog;
+              const rz = sz + (z - sz) * prog;
+              const ry = 5.2 * (1 - prog) + 4 * prog * (1 - prog) * 11.0 + 0.5;
+              this._putBoulder(rx, ry, rz, 0.95, prog * 8.5);
+            } else if (abName === 'Arcane Bloom') {
+              this._putCloud(x, 2.2, z, 0.6 + prog * 1.15, 0xd946ef, 0.68);
+            }
             for (const p of playersList) {
               const ps = state.actors.get(p.id);
               if (ps && !ps.dead && Math.hypot(ps.renderX - x, ps.renderZ - z) <= rad) inDanger.add(p.id);
@@ -2175,7 +3137,12 @@
           item.inner.scale.set(1.1 - prog * 0.45, 1, len * prog);
           item.inner.material.color.setHex(colHex);
           item.inner.material.opacity = fade * (flash ? 0.85 : 0.48);
-          if (charging) inDanger.add(tid);
+          if (charging) {
+            inDanger.add(tid);
+            if (abName === 'Charged Shot') {
+              this._putCloud(bx + Math.sin(Math.atan2(dx, dz)) * 1.6, 3.85, bz + Math.cos(Math.atan2(dx, dz)) * 1.6, 0.38 + prog * 0.85, prog > 0.78 ? 0xff1e42 : 0xffd166, 0.72);
+            }
+          }
           if (this.opts.zoneLabels && this._activeZoneLabels.length < 7) {
             this._activeZoneLabels.push({
               x: (bx + ts.renderX) / 2, y: 0.4, z: (bz + ts.renderZ) / 2,
@@ -2194,6 +3161,9 @@
           m.scale.set(Math.max(1.5, curR), Math.max(1.5, curR), 1);
           m.material.color.setHex(colHex);
           m.material.opacity = fade * (charging ? 0.72 : 0.55);
+          if (charging && abName === "Heaven's Wrath") {
+            this._putPillar(bx, bz, 0.75 + prog * 1.2, 0x38bdf8, 0xfef08a, 0.28 + prog * 0.22);
+          }
           if (this.opts.zoneLabels && this._activeZoneLabels.length < 7) {
             this._activeZoneLabels.push({
               x: bx, y: 0.4, z: bz + Math.min(rad * 0.45, 12),
@@ -2224,6 +3194,28 @@
         // Track real GOT HIT players right after impact
         if (!charging && t - th <= 1.35 && hitIds) {
           for (const pid of hitIds) this._gotHitIds.add(pid);
+        }
+      }
+
+      // Visualise key active player debuffs in 3D (Entangling Roots vines, Mycosis mushroom/spores, Ruination shadow bolts)
+      for (const p of playersList) {
+        const ps = state.actors.get(p.id);
+        if (!ps || ps.dead || !ps.auras || ps.auras.length === 0) continue;
+        for (const au of ps.auras) {
+          const nm = typeof au === 'string' ? au : au.name;
+          if (nm === 'Entangling Roots') {
+            for (let k = 0; k < 4; k++) {
+              const ang = (k / 4) * Math.PI * 2 + 0.4;
+              this._putConeFx(ps.renderX + Math.cos(ang) * 0.85, 0, ps.renderZ + Math.sin(ang) * 0.85, 0.35, -ang, 0, 0.85, 0.95, k % 2 === 0 ? 0x15803d : 0x65a30d, 0.9);
+            }
+          } else if (nm === 'Mycosis') {
+            const pSc = 0.48 + Math.sin(this.elapsedAnim * 6 + p.id) * 0.08;
+            this._putMushroom(ps.renderX + 0.9, ps.renderZ + 0.7, pSc, 0x7e22ce);
+            this._putCloud(ps.renderX, 2.2, ps.renderZ, 0.95, 0xa3e635, 0.38);
+          } else if (nm === 'Ruination') {
+            const ang = this.elapsedAnim * 3 + p.id;
+            this._putBolt(ps.renderX, 1.8, ps.renderZ, ps.renderX + Math.cos(ang) * 1.8, 0.25, ps.renderZ + Math.sin(ang) * 1.8, 0.45, 0xe879f9, 0.85, p.id);
+          }
         }
       }
 
