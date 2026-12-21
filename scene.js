@@ -1987,6 +1987,7 @@
         skillTags: true,
         fct: true,
         telegraphs: true,
+        playerVfxMode: 'all',
         zoneLabels: true,
         warnRings: true,
         hitboxes: true,
@@ -2773,6 +2774,117 @@
         this.spellFxGroup.add(m);
         this.slashPool.push(m);
       }
+
+      // Dedicated pre-allocated 9-class Player Skill VFX pools (never steal from boss telegraph/VFX pools)
+      this.playerFxGroup = new THREE.Group();
+      this.scene.add(this.playerFxGroup);
+
+      const pOrbG = new THREE.SphereGeometry(0.32, 6, 6);
+      this.pOrbPool = [];
+      for (let i = 0; i < 42; i++) {
+        const m = new THREE.Mesh(pOrbG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false }));
+        m.visible = false;
+        this.playerFxGroup.add(m);
+        this.pOrbPool.push(m);
+      }
+
+      this.pArrowPool = [];
+      for (let i = 0; i < 36; i++) {
+        const g = new THREE.Group();
+        const shaftMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.8 });
+        const tipMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85 });
+        const shaft = new THREE.Mesh(aShaftG, shaftMat);
+        const tip = new THREE.Mesh(aTipG, tipMat);
+        tip.position.y = 1.1;
+        const fletch = new THREE.Mesh(aFletchG, tipMat);
+        fletch.position.y = -0.85;
+        g.add(shaft, tip, fletch);
+        g.visible = false;
+        this.playerFxGroup.add(g);
+        this.pArrowPool.push({ g, shaftMat, tipMat });
+      }
+
+      this.pBoltPool = [];
+      for (let i = 0; i < 24; i++) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3));
+        const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.8 }));
+        m.frustumCulled = false;
+        m.visible = false;
+        this.playerFxGroup.add(m);
+        this.pBoltPool.push(m);
+      }
+
+      this.pSlashPool = [];
+      for (let i = 0; i < 36; i++) {
+        const m = new THREE.Mesh(
+          slashG,
+          new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })
+        );
+        m.visible = false;
+        this.playerFxGroup.add(m);
+        this.pSlashPool.push(m);
+      }
+
+      const pRingG = new THREE.RingGeometry(0.72, 1.0, 24);
+      this.pRingPool = [];
+      for (let i = 0; i < 44; i++) {
+        const m = new THREE.Mesh(
+          pRingG,
+          new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.65, depthWrite: false })
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.visible = false;
+        this.playerFxGroup.add(m);
+        this.pRingPool.push(m);
+      }
+
+      const pDiscG = new THREE.CircleGeometry(1.0, 24);
+      this.pDiscPool = [];
+      for (let i = 0; i < 24; i++) {
+        const m = new THREE.Mesh(
+          pDiscG,
+          new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.visible = false;
+        this.playerFxGroup.add(m);
+        this.pDiscPool.push(m);
+      }
+
+      const pPilG = new THREE.CylinderGeometry(0.55, 0.75, 11, 10, 1, true);
+      this.pPillarPool = [];
+      for (let i = 0; i < 14; i++) {
+        const m = new THREE.Mesh(
+          pPilG,
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.45, depthWrite: false })
+        );
+        m.visible = false;
+        this.playerFxGroup.add(m);
+        this.pPillarPool.push(m);
+      }
+
+      const pBubG = new THREE.IcosahedronGeometry(1.25, 1);
+      this.pBubblePool = [];
+      for (let i = 0; i < 20; i++) {
+        const m = new THREE.Mesh(
+          pBubG,
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28, wireframe: false, depthWrite: false })
+        );
+        m.visible = false;
+        this.playerFxGroup.add(m);
+        this.pBubblePool.push(m);
+      }
+
+      this.pLinePool = [];
+      for (let i = 0; i < 32; i++) {
+        const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.65 }));
+        m.frustumCulled = false;
+        m.visible = false;
+        this.playerFxGroup.add(m);
+        this.pLinePool.push(m);
+      }
     }
 
     _bindEvents() {
@@ -3203,11 +3315,12 @@
         this.leapRing.visible = false;
       }
 
-      // 6. Render pooled timed VFX & FFXIV-style coaching telegraphs
+      // 6. Render pooled timed VFX, FFXIV-style coaching telegraphs & 9-class player skill VFX
       this._resetSpellPools();
       this._renderVFX(state);
       this._renderTelegraphs(state);
       this._hideUnusedSpellPools();
+      this._renderPlayerVFX(state);
 
       // 7. Camera controls (WASD pan + follow + OrbitControls)
       this._updateCamera(state, dt);
@@ -3451,7 +3564,8 @@
             this._putBolt(vx, 1.8, vz, vx + Math.cos(ang) * len, 0.35, vz + Math.sin(ang) * len, 1.15, k % 2 === 0 ? 0xffffff : 0x7dd3fc, 1 - u, k * 1.7);
           }
         } else if (kind === 6 && ss && ts && age <= 0.55) {
-          // Player ranged projectile
+          // Suppress legacy generic player orb when upgraded 9-class VFX system is active
+          if (state.activePlayerCasts || this.opts.playerVfxMode === 'off') continue;
           const u = age / 0.55;
           const col = CLASS_COLORS[ss.cls] || 0xffffff;
           const x = ss.renderX + (ts.renderX - ss.renderX) * u;
@@ -3459,7 +3573,8 @@
           const y = 1.7 + (3.2 - 1.7) * u + Math.sin(u * Math.PI) * 0.6;
           putOrb(x, y, z, 0.85, col, 1 - u * 0.3);
         } else if (kind === 7 && ss && ts && age <= 0.55) {
-          // Player heal beam
+          // Suppress legacy generic heal line when upgraded 9-class VFX system is active
+          if (state.activePlayerCasts || this.opts.playerVfxMode === 'off') continue;
           const u = age / 0.55;
           putLine(ss.renderX, 2.2, ss.renderZ, ts.renderX, 1.8, ts.renderZ, 0x34d399, (1 - u) * 0.72);
         } else if (kind === 8 && ts && age <= 3.2) {
@@ -4119,6 +4234,342 @@
         }
       }
 
+      hideAll();
+    }
+
+    _renderPlayerVFX(state) {
+      let oi = 0, ai = 0, bi = 0, sli = 0, ri = 0, di = 0, pi = 0, bui = 0, li = 0;
+      const hideAll = () => {
+        for (; oi < this.pOrbPool.length; oi++) this.pOrbPool[oi].visible = false;
+        for (; ai < this.pArrowPool.length; ai++) this.pArrowPool[ai].g.visible = false;
+        for (; bi < this.pBoltPool.length; bi++) this.pBoltPool[bi].visible = false;
+        for (; sli < this.pSlashPool.length; sli++) this.pSlashPool[sli].visible = false;
+        for (; ri < this.pRingPool.length; ri++) this.pRingPool[ri].visible = false;
+        for (; di < this.pDiscPool.length; di++) this.pDiscPool[di].visible = false;
+        for (; pi < this.pPillarPool.length; pi++) this.pPillarPool[pi].visible = false;
+        for (; bui < this.pBubblePool.length; bui++) this.pBubblePool[bui].visible = false;
+        for (; li < this.pLinePool.length; li++) this.pLinePool[li].visible = false;
+      };
+      this._pfx = { oi: 0, ai: 0, bi: 0, sli: 0, ri: 0, di: 0, pi: 0, bui: 0, li: 0 };
+
+      if (!this.opts.telegraphs || this.opts.playerVfxMode === 'off' || !state.activePlayerCasts) {
+        hideAll();
+        return;
+      }
+
+      const pOrb = (x, y, z, r, col, op) => {
+        if (oi >= this.pOrbPool.length) return;
+        const m = this.pOrbPool[oi++];
+        m.visible = true;
+        m.position.set(x, y, z);
+        m.scale.setScalar(r);
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const pArrow = (x0, y0, z0, x1, y1, z1, sc, shaftCol, tipCol, op) => {
+        if (ai >= this.pArrowPool.length) return;
+        this._vA.set(x0, y0, z0);
+        this._vB.set(x1, y1, z1);
+        this._vDir.subVectors(this._vB, this._vA);
+        const len = this._vDir.length();
+        if (len < 0.05) return;
+        const a = this.pArrowPool[ai++];
+        a.g.visible = true;
+        a.g.position.copy(this._vB);
+        a.g.scale.setScalar(sc);
+        a.g.quaternion.setFromUnitVectors(this._vUp, this._vDir.divideScalar(len));
+        a.shaftMat.color.setHex(shaftCol);
+        a.shaftMat.opacity = op;
+        a.tipMat.color.setHex(tipCol);
+        a.tipMat.opacity = op;
+      };
+      const pBolt = (x0, y0, z0, x1, y1, z1, jitter, col, op, seed) => {
+        if (bi >= this.pBoltPool.length) return;
+        const m = this.pBoltPool[bi++];
+        m.visible = true;
+        const arr = m.geometry.attributes.position.array;
+        for (let k = 0; k <= 5; k++) {
+          const u = k / 5;
+          const env = k === 0 || k === 5 ? 0 : Math.sin(u * Math.PI);
+          const w = this.elapsedAnim * 26 + seed + k * 2.1;
+          arr[k * 3] = x0 + (x1 - x0) * u + Math.sin(w) * jitter * env;
+          arr[k * 3 + 1] = y0 + (y1 - y0) * u + Math.cos(w * 1.4) * jitter * 0.5 * env;
+          arr[k * 3 + 2] = z0 + (z1 - z0) * u + Math.sin(w * 1.7 + 1.0) * jitter * env;
+        }
+        m.geometry.attributes.position.needsUpdate = true;
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const pSlash = (x, y, z, rx, ry, rz, sc, col, op) => {
+        if (sli >= this.pSlashPool.length) return;
+        const m = this.pSlashPool[sli++];
+        m.visible = true;
+        m.position.set(x, y, z);
+        m.rotation.set(rx, ry, rz);
+        m.scale.setScalar(sc);
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const pRing = (x, z, r, col, op, y = 0.08) => {
+        if (ri >= this.pRingPool.length) return;
+        const m = this.pRingPool[ri++];
+        m.visible = true;
+        m.position.set(x, y, z);
+        m.scale.set(r, r, 1);
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const pDisc = (x, z, r, col, op, y = 0.065) => {
+        if (di >= this.pDiscPool.length) return;
+        const m = this.pDiscPool[di++];
+        m.visible = true;
+        m.position.set(x, y, z);
+        m.scale.set(r, r, 1);
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const pPillar = (x, z, r, col, op, hScale = 1.0) => {
+        if (pi >= this.pPillarPool.length) return;
+        const m = this.pPillarPool[pi++];
+        m.visible = true;
+        m.position.set(x, 5.5 * hScale, z);
+        m.scale.set(r, hScale, r);
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const pBubble = (x, y, z, sc, col, op) => {
+        if (bui >= this.pBubblePool.length) return;
+        const m = this.pBubblePool[bui++];
+        m.visible = true;
+        m.position.set(x, y, z);
+        m.scale.setScalar(sc);
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+      const pLine = (x0, y0, z0, x1, y1, z1, col, op) => {
+        if (li >= this.pLinePool.length) return;
+        const m = this.pLinePool[li++];
+        m.visible = true;
+        const arr = m.geometry.attributes.position.array;
+        arr[0] = x0; arr[1] = y0; arr[2] = z0;
+        arr[3] = x1; arr[4] = y1; arr[5] = z1;
+        m.geometry.attributes.position.needsUpdate = true;
+        m.material.color.setHex(col);
+        m.material.opacity = op;
+      };
+
+      const t = state.t;
+      const abTable = this.data.ab;
+      const selOnly = this.opts.playerVfxMode === 'selected';
+
+      for (const item of state.activePlayerCasts) {
+        const [ts, te, sid, tid, abi, cls] = item;
+        const isSel = sid === this.selectedId;
+        if (selOnly && !isSel) continue;
+        const ss = state.actors.get(sid);
+        if (!ss || ss.dead) continue;
+        const tsAct = (tid > 0 ? state.actors.get(tid) : null) || (ss.targetId != null && ss.targetId !== sid ? state.actors.get(ss.targetId) : null);
+        const ab = abTable[abi] || '';
+        const casting = t < te;
+        const age = Math.max(0, t - te);
+        const castProg = casting ? Math.max(0, Math.min(1, (t - ts) / Math.max(0.08, te - ts))) : 1;
+        const uFast = Math.min(1, age / 0.78);
+        const fade = casting ? 0.85 : Math.max(0, 1 - uFast);
+        const opMul = isSel ? 1.0 : 0.56;
+        const scMul = isSel ? 1.15 : 0.9;
+        const sx = ss.renderX, sz = ss.renderZ;
+        const tx = tsAct ? tsAct.renderX : sx;
+        const tz = tsAct ? tsAct.renderZ : sz;
+        const ty = tsAct && tsAct.isBoss ? 3.1 : 1.7;
+        const dirAng = tsAct && (Math.hypot(tx - sx, tz - sz) > 0.2) ? Math.atan2(tx - sx, tz - sz) : (Math.PI / 2 + ss.facing);
+
+        // Long-duration defensive / ground / totem spells (up to 4.2s)
+        if (ab === 'Consecration' && !casting && age <= 4.2) {
+          const cf = age < 0.25 ? age / 0.25 : Math.max(0, 1 - (age - 0.25) / 3.95);
+          pDisc(sx, sz, 5.2, 0xfacc15, 0.2 * cf * opMul);
+          pRing(sx, sz, 5.5, 0xfef08a, 0.65 * cf * opMul);
+          continue;
+        }
+        if (ab === 'Power Word: Shield' && !casting && age <= 4.0) {
+          const bf = Math.max(0, 1 - age / 4.0);
+          pBubble(tx, 1.6, tz, 1.18 * scMul, 0xfef08a, (0.22 + 0.14 * bf) * opMul);
+          continue;
+        }
+        if (ab === 'Ice Barrier' && !casting && age <= 4.0) {
+          const bf = Math.max(0, 1 - age / 4.0);
+          pBubble(sx, 1.6, sz, 1.2 * scMul, 0x38bdf8, (0.24 + 0.14 * bf) * opMul);
+          continue;
+        }
+        if (ab === 'Holy Shield' && !casting && age <= 3.5) {
+          const bf = Math.max(0, 1 - age / 3.5);
+          pBubble(sx, 1.65, sz, 1.25 * scMul, 0xfbbf24, (0.2 + 0.12 * bf) * opMul);
+          continue;
+        }
+        if (ab.endsWith('Totem') && !casting && age <= 4.0) {
+          const tf = Math.max(0, 1 - age / 4.0);
+          const col = ab.includes('Fire') || ab.includes('Searing') || ab.includes('Magma') ? 0xf97316 : (ab.includes('Healing') || ab.includes('Mana') ? 0x38bdf8 : 0x22c55e);
+          pPillar(sx + 1.2, sz + 0.8, 0.34, col, 0.55 * tf * opMul, 0.26);
+          pRing(sx + 1.2, sz + 0.8, 1.2, col, 0.5 * tf * opMul);
+          continue;
+        }
+
+        if (age > 0.78) continue;
+
+        // Class-specific 3D spell effects
+        if (cls === 'Mage') {
+          if (ab === 'Blink') {
+            pRing(sx, sz, (1.2 + uFast * 3.8) * scMul, 0x67e8f9, 0.85 * fade * opMul);
+          } else if ((ab === 'Frostbolt' || ab === 'Ice Lance') && tsAct) {
+            if (casting) {
+              pOrb(sx, 1.9, sz, (0.45 + castProg * 0.45) * scMul, 0x38bdf8, 0.78 * opMul);
+            } else {
+              const fly = Math.min(1, uFast / 0.55);
+              const px = sx + (tx - sx) * fly, pz = sz + (tz - sz) * fly, py = 1.8 + (ty - 1.8) * fly;
+              pArrow(sx, 1.8, sz, px, py, pz, 0.78 * scMul, 0x38bdf8, 0xe0f2fe, 0.9 * fade * opMul);
+              if (uFast > 0.45) pRing(tx, tz, 1.4 + (uFast - 0.45) * 3.5, 0x7dd3fc, 0.65 * fade * opMul);
+            }
+          } else if ((ab === 'Pyroblast' || ab === 'Scorch' || ab === 'Fire Blast' || ab === 'Fireball') && tsAct) {
+            const isPyro = ab === 'Pyroblast';
+            if (casting) {
+              pOrb(sx, 2.0, sz, (isPyro ? 0.75 : 0.45) + castProg * (isPyro ? 0.8 : 0.35), isPyro ? 0xff4d4d : 0xf97316, 0.82 * opMul);
+            } else {
+              const fly = Math.min(1, uFast / 0.58);
+              const px = sx + (tx - sx) * fly, pz = sz + (tz - sz) * fly, py = 1.9 + (ty - 1.9) * fly + Math.sin(fly * Math.PI) * (isPyro ? 1.5 : 0.6);
+              pOrb(px, py, pz, (isPyro ? 1.7 : 0.95) * scMul, isPyro ? 0xff3b3b : 0xf97316, 0.92 * fade * opMul);
+              if (isPyro) pOrb(px - (tx - sx) * 0.06, py - 0.15, pz - (tz - sz) * 0.06, 1.1 * scMul, 0xfacc15, 0.65 * fade * opMul);
+              if (uFast > 0.5) pRing(tx, tz, (isPyro ? 2.4 : 1.3) + (uFast - 0.5) * 5.0, 0xf97316, 0.72 * fade * opMul);
+            }
+          } else if (tsAct && !casting) {
+            pOrb(sx + (tx - sx) * Math.min(1, uFast / 0.6), 1.9, sz + (tz - sz) * Math.min(1, uFast / 0.6), 0.75 * scMul, 0x3fc7eb, 0.7 * fade * opMul);
+          }
+        } else if (cls === 'Hunter' && tsAct) {
+          if (casting) {
+            pOrb(sx, 1.9, sz, 0.38 * scMul, ab.includes('Aimed') || ab.includes('Sniper') ? 0xfde047 : 0xaad372, 0.65 * opMul);
+          } else {
+            const fly = Math.min(1, uFast / 0.45);
+            const px = sx + (tx - sx) * fly, pz = sz + (tz - sz) * fly, py = 1.85 + (ty - 1.85) * fly;
+            if (ab === 'Multi-Shot') {
+              const nx = Math.cos(dirAng), nz = -Math.sin(dirAng);
+              for (const off of [-0.95, 0, 0.95]) {
+                pArrow(sx, 1.85, sz, px + nx * off, py, pz + nz * off, 0.72 * scMul, 0xcbd5e1, 0x67e8f9, 0.85 * fade * opMul);
+              }
+            } else {
+              const isBig = ab === 'Aimed Shot' || ab === 'Sniper Shot';
+              const tipCol = ab === 'Arcane Shot' ? 0xc084fc : (ab === 'Serpent Sting' ? 0x4ade80 : (isBig ? 0xfde047 : 0xaad372));
+              pArrow(sx, 1.85, sz, px, py, pz, (isBig ? 1.3 : 0.85) * scMul, 0xe2e8f0, tipCol, 0.9 * fade * opMul);
+              if (isBig) pLine(sx, 1.85, sz, px, py, pz, 0xfde047, 0.45 * fade * opMul);
+              if (uFast > 0.4 && (ab === 'Arcane Shot' || ab === 'Serpent Sting')) {
+                pRing(tx, tz, 1.2 + (uFast - 0.4) * 3.0, tipCol, 0.62 * fade * opMul);
+              }
+            }
+          }
+        } else if (cls === 'Warlock' && tsAct) {
+          if (ab === 'Wrack' || ab === 'Siphon Life' || ab === 'Drain Soul') {
+            pBolt(sx, 1.85, sz, tx, ty, tz, 0.65, ab === 'Siphon Life' ? 0x4ade80 : 0xa855f7, 0.82 * fade * opMul, sid);
+          } else if (ab === 'Shadow Bolt' || ab === 'Incinerate') {
+            const isFire = ab === 'Incinerate';
+            if (casting) pOrb(sx, 1.9, sz, (0.42 + castProg * 0.45) * scMul, isFire ? 0xf97316 : 0x9333ea, 0.78 * opMul);
+            else {
+              const fly = Math.min(1, uFast / 0.55);
+              pOrb(sx + (tx - sx) * fly, 1.8 + (ty - 1.8) * fly, sz + (tz - sz) * fly, 0.95 * scMul, isFire ? 0xf97316 : 0x9333ea, 0.9 * fade * opMul);
+              if (uFast > 0.48) pRing(tx, tz, 1.4 + (uFast - 0.48) * 3.2, isFire ? 0xf97316 : 0xa855f7, 0.65 * fade * opMul);
+            }
+          } else if (!casting) {
+            pRing(tx, tz, (1.3 + uFast * 2.8) * scMul, 0x9333ea, 0.68 * fade * opMul);
+          }
+        } else if (cls === 'Priest') {
+          if (ab === 'Mind Flay' && tsAct) {
+            pBolt(sx, 1.9, sz, tx, ty, tz, 0.55, 0xa855f7, 0.82 * fade * opMul, sid + 3);
+          } else if (ab === 'Penance' && tsAct) {
+            const isAlly = !tsAct.isBoss;
+            const col = isAlly ? 0xfef08a : 0xc084fc;
+            pBolt(sx, 2.0, sz, tx, ty, tz, 0.4, col, 0.88 * fade * opMul, sid + 7);
+            const pulseU = (this.elapsedAnim * 4) % 1;
+            pOrb(sx + (tx - sx) * pulseU, 2.0 + (ty - 2.0) * pulseU, sz + (tz - sz) * pulseU, 0.55 * scMul, col, 0.85 * fade * opMul);
+          } else if (ab === 'Mind Blast' || ab === 'Shadow Word: Pain' || ab === 'Shadow Word: Death') {
+            if (!casting && tsAct) {
+              pRing(tx, tz, (1.2 + uFast * 3.2) * scMul, 0xa855f7, 0.72 * fade * opMul);
+              pOrb(tx, ty, tz, 0.85 * fade * scMul, 0x7e22ce, 0.72 * fade * opMul);
+            }
+          } else if (!casting && tsAct) {
+            // Flash Heal, Greater Heal, Renew, Circle of Healing, Prayer of Healing
+            pLine(sx, 2.0, sz, tx, 1.7, tz, 0xfde68a, 0.58 * fade * opMul);
+            pRing(tx, tz, (0.9 + uFast * 2.2) * scMul, 0x6ee7b7, 0.68 * fade * opMul, 0.1 + uFast * 1.4);
+          }
+        } else if (cls === 'Shaman' && tsAct) {
+          if (ab === 'Lightning Bolt' || ab === 'Chain Lightning') {
+            if (casting) pOrb(sx, 2.0, sz, (0.35 + castProg * 0.4) * scMul, 0x7dd3fc, 0.75 * opMul);
+            else {
+              pBolt(sx, 2.0, sz, tx, ty, tz, 0.9, 0x7dd3fc, 0.9 * fade * opMul, sid + ts);
+              if (ab === 'Chain Lightning') {
+                pBolt(tx, ty, tz, tx + 2.8, ty - 0.5, tz + 2.2, 0.7, 0xe0f2fe, 0.75 * fade * opMul, sid + 11);
+              }
+            }
+          } else if (ab === 'Chain Heal' || ab === 'Lesser Healing Wave' || ab === 'Healing Wave' || ab === 'Riptide') {
+            if (!casting) {
+              const isChain = ab === 'Chain Heal';
+              pLine(sx, 1.9, sz, tx, 1.65, tz, isChain ? 0xfde047 : 0x2dd4bf, 0.68 * fade * opMul);
+              pRing(tx, tz, (1.0 + uFast * 2.4) * scMul, isChain ? 0x34d399 : 0x2dd4bf, 0.68 * fade * opMul);
+            }
+          } else if (!casting) {
+            pRing(tx, tz, (1.2 + uFast * 3.0) * scMul, ab.includes('Flame') ? 0xf97316 : 0x38bdf8, 0.72 * fade * opMul);
+          }
+        } else if (cls === 'Paladin') {
+          if (ab === 'Judgement' || ab === 'Holy Shock') {
+            if (!casting && tsAct) {
+              pPillar(tx, tz, 0.85 * scMul, 0xfef08a, 0.55 * fade * opMul, 0.9);
+              pRing(tx, tz, (1.2 + uFast * 2.8) * scMul, 0xfacc15, 0.78 * fade * opMul);
+            }
+          } else if (ab === 'Holy Strike' || ab === 'Crusader Strike') {
+            if (!casting) {
+              pSlash(sx + Math.sin(dirAng) * 1.4, 1.5, sz + Math.cos(dirAng) * 1.4, 0.25, dirAng + (uFast - 0.5) * 1.1, 0.15, 1.75 * scMul, 0xfde047, 0.82 * fade * opMul);
+            }
+          } else if (!casting && tsAct && !tsAct.isBoss) {
+            pLine(sx, 1.9, sz, tx, 1.7, tz, 0xfef08a, 0.62 * fade * opMul);
+            pRing(tx, tz, (0.9 + uFast * 2.0) * scMul, 0xfacc15, 0.68 * fade * opMul);
+          }
+        } else if (cls === 'Warrior' && !casting) {
+          if (ab === 'Whirlwind') {
+            const spin = this.elapsedAnim * 16 + sid;
+            pSlash(sx, 1.5, sz, 0, spin, 0, 2.6 * scMul, 0xe2e8f0, 0.8 * fade * opMul);
+            pSlash(sx, 1.5, sz, 0, spin + Math.PI, 0, 2.6 * scMul, 0x94a3b8, 0.72 * fade * opMul);
+            pRing(sx, sz, 3.0 * scMul, 0xcbd5e1, 0.55 * fade * opMul);
+          } else if (ab === 'Thunder Clap') {
+            pRing(sx, sz, (1.5 + uFast * 5.2) * scMul, 0x93c5fd, 0.78 * fade * opMul);
+          } else if (ab === 'Execute' || ab === 'Bloodthirst' || ab === 'Mortal Strike') {
+            pSlash(sx + Math.sin(dirAng) * 1.6, 1.65, sz + Math.cos(dirAng) * 1.6, 0.35, dirAng + (uFast - 0.5) * 1.3, 0.25, 2.3 * scMul, 0xef4444, 0.86 * fade * opMul);
+          } else {
+            pSlash(sx + Math.sin(dirAng) * 1.4, 1.5, sz + Math.cos(dirAng) * 1.4, 0.2, dirAng + (uFast - 0.5) * 0.9, 0.1, 1.65 * scMul, 0xe2e8f0, 0.7 * fade * opMul);
+          }
+        } else if (cls === 'Rogue' && !casting) {
+          if (ab === 'Eviscerate' || ab === 'Rupture' || ab === 'Death Mark' || ab === 'Envenom') {
+            pSlash(sx + Math.sin(dirAng) * 1.5, 1.6, sz + Math.cos(dirAng) * 1.5, 0.5, dirAng, 0.65, 1.95 * scMul, 0xef4444, 0.88 * fade * opMul);
+            pSlash(sx + Math.sin(dirAng) * 1.5, 1.6, sz + Math.cos(dirAng) * 1.5, 0.5, dirAng, -0.65, 1.95 * scMul, 0xfde047, 0.82 * fade * opMul);
+          } else {
+            pSlash(sx + Math.sin(dirAng) * 1.35, 1.55, sz + Math.cos(dirAng) * 1.35, 0.25, dirAng + (uFast - 0.5) * 1.3, 0.2, 1.5 * scMul, 0xfff468, 0.76 * fade * opMul);
+          }
+        } else if (cls === 'Druid' && !casting) {
+          if (ab === 'Starfire' || ab === 'Moonfire') {
+            pPillar(tx, tz, 0.85 * scMul, ab === 'Starfire' ? 0xfef08a : 0x93c5fd, 0.58 * fade * opMul, 0.95);
+          } else if (ab === 'Wrath' && tsAct) {
+            const fly = Math.min(1, uFast / 0.5);
+            pOrb(sx + (tx - sx) * fly, 1.8 + (ty - 1.8) * fly, sz + (tz - sz) * fly, 0.85 * scMul, 0x84cc16, 0.82 * fade * opMul);
+          } else if (ab === 'Rejuvenation' || ab === 'Regrowth' || ab === 'Healing Touch' || ab === 'Swiftmend' || ab === 'Lifebloom') {
+            pLine(sx, 1.9, sz, tx, 1.65, tz, 0x34d399, 0.58 * fade * opMul);
+            pRing(tx, tz, (0.9 + uFast * 2.2) * scMul, 0x34d399, 0.72 * fade * opMul, 0.1 + uFast * 1.2);
+          } else if (ab === 'Remove Curse' || ab === 'Faerie Fire' || ab === 'Innervate') {
+            pRing(tx, tz, (1.1 + uFast * 2.6) * scMul, ab === 'Remove Curse' ? 0x34d399 : 0xc084fc, 0.7 * fade * opMul);
+          } else {
+            // Swipe, Claw, Maul, Lacerate, Shred, Mangle, Primal Bite
+            pSlash(sx + Math.sin(dirAng) * 1.4, 1.65, sz + Math.cos(dirAng) * 1.4, 0.35, dirAng + (uFast - 0.5) * 1.0, 0.25, 1.85 * scMul, 0xff7c0a, 0.82 * fade * opMul);
+            pSlash(sx + Math.sin(dirAng) * 1.4, 1.25, sz + Math.cos(dirAng) * 1.4, 0.35, dirAng + (uFast - 0.5) * 1.0, -0.2, 1.65 * scMul, 0xfbbf24, 0.72 * fade * opMul);
+          }
+        } else if (!casting && tsAct) {
+          pOrb(sx + (tx - sx) * Math.min(1, uFast / 0.55), 1.8, sz + (tz - sz) * Math.min(1, uFast / 0.55), 0.65 * scMul, CLASS_COLORS[cls] || 0xffffff, 0.6 * fade * opMul);
+        }
+      }
+
+      this._pfx = { oi, ai, bi, sli, ri, di, pi, bui, li };
       hideAll();
     }
 

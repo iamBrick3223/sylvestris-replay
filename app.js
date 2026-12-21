@@ -13,14 +13,43 @@
   const raidByZone = new Map();
   const dateByReport = new Map();
   const fightByKey = new Map();
+  const glmBestByBoss = new Map();
   for (const r of INDEX.raids) {
     raidByZone.set(Number(r.zoneId), r);
     for (const d of r.dates) {
       dateByReport.set(d.reportCode, { raid: r, dateEntry: d });
       for (const f of d.fights) {
-        fightByKey.set(f.key, { raid: r, dateEntry: d, fight: f });
+        fightByKey.set(f.key, { raid: r, dateEntry: d, fight: f, isReference: false });
+        const cur = glmBestByBoss.get(f.bossId);
+        if (!cur) {
+          glmBestByBoss.set(f.bossId, f);
+        } else if (f.kill && (!cur.kill || f.duration < cur.duration)) {
+          glmBestByBoss.set(f.bossId, f);
+        } else if (!cur.kill && !f.kill && f.bossPct < cur.bossPct) {
+          glmBestByBoss.set(f.bossId, f);
+        }
       }
     }
+  }
+
+  // Reference kills from other guilds (grouped by zoneId)
+  const references = INDEX.references || [];
+  const refByZone = new Map();
+  const refDateGroups = new Map();
+  for (const ref of references) {
+    const z = Number(ref.zoneId);
+    const groupKey = `ref-${z}`;
+    let grp = refDateGroups.get(groupKey);
+    if (!grp) {
+      grp = {
+        raid: { zoneId: 'ref', name: '★ Reference Kills', shortName: ref.raidShort },
+        dateEntry: { date: ref.raidName, reportCode: groupKey, fights: [] },
+      };
+      refDateGroups.set(groupKey, grp);
+      refByZone.set(z, grp);
+    }
+    grp.dateEntry.fights.push(ref);
+    fightByKey.set(ref.key, { raid: grp.raid, dateEntry: grp.dateEntry, fight: ref, isReference: true });
   }
 
   // Conditionally load Popover polyfill only if unsupported
@@ -221,6 +250,11 @@
     dateSelect: document.getElementById('date-select'),
     fightSelect: document.getElementById('fight-select'),
     raidMetaBadge: document.getElementById('raid-meta-badge'),
+    topBrand: document.querySelector('.top-brand'),
+    refBadge: document.getElementById('ref-badge'),
+    refBanner: document.getElementById('ref-banner'),
+    refBannerText: document.getElementById('ref-banner-text'),
+    refBackBtn: document.getElementById('ref-back-btn'),
     resultBadge: document.getElementById('result-badge'),
     wclLink: document.getElementById('wcl-link'),
     phaseBadge: document.getElementById('phase-badge'),
@@ -268,6 +302,8 @@
     hitsList: document.getElementById('hits-list'),
     tabDeathsBtn: document.getElementById('tab-deaths-btn'),
     tabHitsBtn: document.getElementById('tab-hits-btn'),
+    tabRefBtn: document.getElementById('tab-ref-btn'),
+    refList: document.getElementById('ref-list'),
     timelineSlider: document.getElementById('timeline-slider'),
     timelinePhases: document.getElementById('timeline-phases'),
     timelineMarkers: document.getElementById('timeline-markers'),
@@ -302,11 +338,28 @@
       opt.textContent = r.name;
       return opt;
     });
+    if (references.length > 0) {
+      const refOpt = document.createElement('option');
+      refOpt.value = 'ref';
+      refOpt.textContent = `★ Ref Kills (${references.length})`;
+      opts.push(refOpt);
+    }
     els.raidSelect.replaceChildren(...opts);
   }
 
-  function populateDateSelect(zoneId) {
-    const raid = raidByZone.get(Number(zoneId)) || INDEX.raids[0];
+  function populateDateSelect(zoneVal) {
+    if (String(zoneVal) === 'ref') {
+      const opts = [];
+      for (const [z, grp] of refByZone.entries()) {
+        const opt = document.createElement('option');
+        opt.value = `ref-${z}`;
+        opt.textContent = `${grp.raid.shortName} · ${grp.dateEntry.fights.length} ref`;
+        opts.push(opt);
+      }
+      els.dateSelect.replaceChildren(...opts);
+      return opts[0] ? opts[0].value : null;
+    }
+    const raid = raidByZone.get(Number(zoneVal)) || INDEX.raids[0];
     const opts = raid.dates.map((d) => {
       const opt = document.createElement('option');
       opt.value = d.reportCode;
@@ -317,8 +370,8 @@
     return raid.dates[0] ? raid.dates[0].reportCode : null;
   }
 
-  function populateFightSelect(reportCode) {
-    const rec = dateByReport.get(reportCode);
+  function populateFightSelect(groupKey) {
+    const rec = dateByReport.get(groupKey) || refDateGroups.get(groupKey);
     if (!rec) return null;
     const grouped = new Map();
     for (const f of rec.dateEntry.fights) {
@@ -333,7 +386,11 @@
         const opt = document.createElement('option');
         opt.value = f.key;
         const tag = f.kill ? 'DOWN' : `WIPE ${f.bossPct.toFixed(1)}%`;
-        opt.textContent = `#${f.id} · ${tag} · ${f.durText} (${f.deathCount} deaths)`;
+        if (f.isReference) {
+          opt.textContent = `[REF · ${f.guild}] #${f.id} · ${tag} · ${f.durText}`;
+        } else {
+          opt.textContent = `#${f.id} · ${tag} · ${f.durText} (${f.deathCount} deaths)`;
+        }
         og.appendChild(opt);
       }
       groups.push(og);
@@ -378,6 +435,7 @@
   let ytOpen = false;
   let activeDeathRecap = null;
   let lastState = null;
+  let lastGlmFightKey = INDEX.defaultKey;
 
   const scene = new window.ReplayScene(
     document.getElementById('webgl-canvas'),
@@ -541,20 +599,55 @@
     }
 
     // Sync Raid -> Date -> Fight dropdowns & Header metadata
-    const zoneIdStr = String(data.meta.zoneId || '');
-    if (zoneIdStr && els.raidSelect.value !== zoneIdStr) {
-      els.raidSelect.value = zoneIdStr;
-      populateDateSelect(zoneIdStr);
+    const isRef = !!data.meta.isReference;
+    const fightKey = data.meta.key || `${data.meta.reportCode}-${data.meta.id}`;
+    if (!isRef && data.meta.key) lastGlmFightKey = data.meta.key;
+    let needFightPopulate = false;
+    if (isRef) {
+      if (els.raidSelect.value !== 'ref') {
+        els.raidSelect.value = 'ref';
+        populateDateSelect('ref');
+        needFightPopulate = true;
+      }
+      const refGroupKey = `ref-${data.meta.zoneId}`;
+      if (els.dateSelect.value !== refGroupKey) {
+        els.dateSelect.value = refGroupKey;
+        needFightPopulate = true;
+      }
+      if (needFightPopulate || !Array.from(els.fightSelect.options).some((o) => o.value === fightKey)) {
+        populateFightSelect(refGroupKey);
+      }
+    } else {
+      const zoneIdStr = String(data.meta.zoneId || '');
+      if (zoneIdStr && els.raidSelect.value !== zoneIdStr) {
+        els.raidSelect.value = zoneIdStr;
+        populateDateSelect(zoneIdStr);
+        needFightPopulate = true;
+      }
+      if (data.meta.reportCode && els.dateSelect.value !== data.meta.reportCode) {
+        els.dateSelect.value = data.meta.reportCode;
+        needFightPopulate = true;
+      }
+      if (needFightPopulate || !Array.from(els.fightSelect.options).some((o) => o.value === fightKey)) {
+        populateFightSelect(data.meta.reportCode);
+      }
     }
-    if (data.meta.reportCode && els.dateSelect.value !== data.meta.reportCode) {
-      els.dateSelect.value = data.meta.reportCode;
-      populateFightSelect(data.meta.reportCode);
+    els.fightSelect.value = fightKey;
+    els.topBrand.classList.toggle('is-reference', isRef);
+    document.body.classList.toggle('watching-ref', isRef);
+    els.refBadge.hidden = !isRef;
+    els.refBanner.hidden = !isRef;
+    if (isRef) {
+      const regionTxt = data.meta.refRegion ? ` (${data.meta.refRegion})` : '';
+      els.refBannerText.textContent = `${data.meta.guild}${regionTxt} · ${data.meta.short} · ${fmtTimeShort(DUR)} · ${data.deaths.length} deaths`;
     }
-    els.fightSelect.value = data.meta.key || `${data.meta.reportCode}-${data.meta.id}`;
-    els.raidMetaBadge.textContent = 'GLM · ' + (data.meta.raidShort || data.meta.raidName || 'Raid');
+    els.raidMetaBadge.textContent = isRef
+      ? `${data.meta.guild || 'REF'} · ${data.meta.raidSize || 10}N`
+      : `${data.meta.guild || 'GLM'} · ${data.meta.raidShort || data.meta.raidName || 'Raid'}`;
     els.resultBadge.textContent = data.meta.kill ? 'DOWN' : `WIPE ${data.meta.bossPct.toFixed(1)}%`;
     els.resultBadge.className = 'result-badge ' + (data.meta.kill ? 'down' : 'wipe');
-    els.wclLink.href = `https://forever.warcraftlogs.com/reports/${data.meta.reportCode}?fight=${data.meta.id}`;
+    const wclSuffix = data.meta.wclTab ? `&type=${encodeURIComponent(data.meta.wclTab)}` : '';
+    els.wclLink.href = `https://forever.warcraftlogs.com/reports/${data.meta.reportCode}?fight=${data.meta.id}${wclSuffix}`;
     els.wclLink.textContent = `WCL #${data.meta.id}`;
     els.tabDeathsBtn.textContent = `Deaths (${data.deaths.length})`;
     els.tabHitsBtn.textContent = `Hits`;
@@ -562,7 +655,9 @@
     lastCoachIdx = -1;
     renderSkillGuide(data);
     renderAvoidable(data);
-    document.title = `${data.meta.short} (${data.meta.statusText}) · ${data.meta.raidName || 'Raid'} · GLM 3D Replay`;
+    renderReferences(data);
+    const titlePrefix = isRef ? `[REF · ${data.meta.guild}] ` : '';
+    document.title = `${titlePrefix}${data.meta.short} (${data.meta.statusText}) · ${data.meta.raidName || 'Raid'} · GLM 3D Replay`;
 
     // Update URL params without reloading
     try {
@@ -793,6 +888,78 @@
     }
   }
 
+  function returnToGlm() {
+    const bossId = DATA && DATA.meta ? DATA.meta.bossId : null;
+    const glmBest = bossId != null ? glmBestByBoss.get(bossId) : null;
+    const targetKey = (glmBest && glmBest.key) || lastGlmFightKey || INDEX.defaultKey;
+    if (targetKey && fightByKey.has(targetKey)) loadFightByKey(targetKey);
+  }
+
+  function renderReferences(data) {
+    const curBossId = data && data.meta ? data.meta.bossId : null;
+    const curKey = data && data.meta ? data.meta.key : null;
+    const hasMatch = references.some((r) => r.bossId === curBossId);
+    if (els.tabRefBtn) {
+      els.tabRefBtn.textContent = hasMatch ? '★ Ref' : 'Ref';
+      els.tabRefBtn.classList.toggle('has-ref-match', hasMatch);
+    }
+    if (!els.refList) return;
+    if (references.length === 0) {
+      els.refList.innerHTML = '<div class="muted" style="padding:8px;font-size:11.5px">No reference kills added yet.</div>';
+      return;
+    }
+    const sorted = references.slice().sort((a, b) => {
+      const am = a.bossId === curBossId ? 0 : 1;
+      const bm = b.bossId === curBossId ? 0 : 1;
+      if (am !== bm) return am - bm;
+      return a.duration - b.duration;
+    });
+    const intro = '<div class="ref-intro">Watch how other guilds clear the same boss in 3D, with comp and kill-speed comparisons against GLM.</div>';
+    const cards = sorted.map((r) => {
+      const isMatch = r.bossId === curBossId;
+      const isWatching = r.key === curKey;
+      const statusTxt = r.kill ? 'DOWN' : `WIPE ${r.bossPct.toFixed(1)}%`;
+      const regTxt = r.region ? ` · ${escHtml(r.region)}` : '';
+      const compTxt = r.compText ? ` · ${escHtml(r.compText)}` : '';
+      const glmBest = glmBestByBoss.get(r.bossId);
+      let cmpHtml = '';
+      if (glmBest) {
+        if (glmBest.kill) {
+          const diff = Math.round(glmBest.duration - r.duration);
+          const diffStr = diff > 0
+            ? ` · ${fmtTimeShort(diff)} faster`
+            : (diff < 0 ? ` · ${fmtTimeShort(-diff)} slower` : ' · tied speed');
+          cmpHtml = `<div class="ref-compare">vs GLM best: Down ${escHtml(glmBest.durText)} (${glmBest.deathCount} death${glmBest.deathCount === 1 ? '' : 's'})${diffStr}</div>`;
+        } else {
+          cmpHtml = `<div class="ref-compare">vs GLM best: Wipe ${glmBest.bossPct.toFixed(1)}% (${escHtml(glmBest.durText)})</div>`;
+        }
+      }
+      const wclSuffix = r.wclTab ? `&type=${encodeURIComponent(r.wclTab)}` : '';
+      const wclUrl = `https://forever.warcraftlogs.com/reports/${encodeURIComponent(r.reportCode)}?fight=${r.id}${wclSuffix}`;
+      const pill = isWatching
+        ? '<span class="ref-match-pill watching">WATCHING</span>'
+        : (isMatch ? '<span class="ref-match-pill">MATCHES BOSS</span>' : '');
+      const actions = isWatching
+        ? `<button type="button" class="ref-watch-btn" disabled>Watching</button><button type="button" class="ref-watch-btn back-glm" data-ref-back="1">← Back to GLM</button>`
+        : `<button type="button" class="ref-watch-btn" data-ref-key="${escHtml(r.key)}">Watch 3D Replay</button>`;
+      return `<div class="ref-card${isMatch ? ' match' : ''}${isWatching ? ' watching' : ''}">` +
+        `<div class="ref-card-head"><span class="ref-badge">REF</span><span class="ref-guild">${escHtml(r.guild)}${regTxt}</span>${pill}</div>` +
+        `<div class="ref-boss-line">${escHtml(r.short)} · ${escHtml(r.raidShort)} · ${escHtml(r.date)}</div>` +
+        `<div class="ref-stats-row">${statusTxt} · ${escHtml(r.durText)} · ${r.deathCount} death${r.deathCount === 1 ? '' : 's'}${compTxt}</div>` +
+        cmpHtml +
+        (r.note ? `<div class="ref-note">${escHtml(r.note)}</div>` : '') +
+        `<div class="ref-card-actions">${actions}<a class="ref-wcl-btn" href="${wclUrl}" target="_blank" rel="noopener noreferrer">WCL ↗</a></div>` +
+      `</div>`;
+    }).join('');
+    els.refList.innerHTML = intro + cards;
+    for (const btn of els.refList.querySelectorAll('[data-ref-key]')) {
+      btn.addEventListener('click', () => loadFightByKey(btn.dataset.refKey));
+    }
+    for (const btn of els.refList.querySelectorAll('[data-ref-back]')) {
+      btn.addEventListener('click', () => returnToGlm());
+    }
+  }
+
   function showCoachBanner(name, remSec, tipEn, tipZh, cat, isAutoPause) {
     const col = CAT_CSS[cat] || '#fbbf24';
     els.coachBanner.hidden = false;
@@ -818,8 +985,8 @@
   }
 
   els.raidSelect.addEventListener('change', (e) => {
-    const reportCode = populateDateSelect(Number(e.target.value));
-    const fkey = reportCode ? populateFightSelect(reportCode) : null;
+    const groupKey = populateDateSelect(e.target.value);
+    const fkey = groupKey ? populateFightSelect(groupKey) : null;
     if (fkey) loadFightByKey(fkey);
   });
   els.dateSelect.addEventListener('change', (e) => {
@@ -827,6 +994,7 @@
     if (fkey) loadFightByKey(fkey);
   });
   els.fightSelect.addEventListener('change', (e) => loadFightByKey(e.target.value));
+  if (els.refBackBtn) els.refBackBtn.addEventListener('click', () => returnToGlm());
 
   function openDeathRecap(d) {
     activeDeathRecap = d;
@@ -1003,6 +1171,10 @@
     if (tid != null && tid !== selectedId) selectActor(tid, true);
   });
   document.getElementById('range-ring-select').addEventListener('change', (e) => scene.setOption('rangeRingYd', Number(e.target.value)));
+  const playerVfxSel = document.getElementById('opt-player-vfx');
+  if (playerVfxSel) {
+    playerVfxSel.addEventListener('change', (e) => scene.setOption('playerVfxMode', e.target.value));
+  }
 
   const optMap = [
     ['opt-nameplates', 'nameplates'],
@@ -1196,12 +1368,41 @@
     }
     const activeBossAuras = (DATA.bossAuras || []).filter((ba) => t >= ba[0] && t <= ba[1]);
 
+    // Active / recent player casts for upgraded 9-class 3D skill VFX (no fight recompilation required)
+    const LONG_PLAYER_VFX = new Set([
+      'Consecration', 'Power Word: Shield', 'Ice Barrier', 'Holy Shield',
+      'Searing Totem', 'Healing Stream Totem', 'Mana Spring Totem',
+    ]);
+    const activePlayerCasts = [];
+    for (const p of players) {
+      const ps = actorsMap.get(p.id);
+      if (!ps || ps.dead) continue;
+      const casts = sortedCastsById.get(p.id);
+      if (!casts || casts.length === 0 || t < casts[0][0]) continue;
+      let loC = 0, hiC = casts.length - 1;
+      while (loC < hiC) {
+        const mid = (loC + hiC + 1) >> 1;
+        if (casts[mid][0] <= t) loC = mid; else hiC = mid - 1;
+      }
+      let added = 0;
+      for (let i = loC; i >= 0 && loC - i < 6 && added < 2; i--) {
+        const [ts, te, tgtId, abi] = casts[i];
+        if (t - te > 4.5) break;
+        const nm = DATA.ab[abi] || '';
+        const keepSec = LONG_PLAYER_VFX.has(nm) ? 4.2 : 0.78;
+        if (t >= ts && t <= te + keepSec) {
+          activePlayerCasts.push([ts, te, p.id, tgtId, abi, p.cls]);
+          added++;
+        }
+      }
+    }
+
     let phase = 1;
     for (let i = 0; i < DATA.phases.length; i++) {
       if (t >= DATA.phases[i].t) phase = i + 1;
     }
 
-    return { t, actors: actorsMap, activeLeap, activeChargedShot, activeVfx, activeRicochet, activeTelegraphs, activeBossAuras, phase };
+    return { t, actors: actorsMap, activeLeap, activeChargedShot, activeVfx, activeRicochet, activeTelegraphs, activeBossAuras, activePlayerCasts, phase };
   }
 
   function getMeterTotal(metric, pid, t) {
@@ -1563,10 +1764,18 @@
   } catch (_) {}
   const initRec = fightByKey.get(initKey);
   if (initRec) {
-    els.raidSelect.value = String(initRec.raid.zoneId);
-    populateDateSelect(initRec.raid.zoneId);
-    els.dateSelect.value = initRec.dateEntry.reportCode;
-    populateFightSelect(initRec.dateEntry.reportCode);
+    if (initRec.isReference) {
+      els.raidSelect.value = 'ref';
+      populateDateSelect('ref');
+      const refGroupKey = `ref-${initRec.fight.zoneId}`;
+      els.dateSelect.value = refGroupKey;
+      populateFightSelect(refGroupKey);
+    } else {
+      els.raidSelect.value = String(initRec.raid.zoneId);
+      populateDateSelect(initRec.raid.zoneId);
+      els.dateSelect.value = initRec.dateEntry.reportCode;
+      populateFightSelect(initRec.dateEntry.reportCode);
+    }
     els.fightSelect.value = initKey;
     loadFightByKey(initKey);
   }

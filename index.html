@@ -42,6 +42,7 @@
             </div>
           </search>
           <div class="brand-meta">
+            <span id="ref-badge" class="ref-badge" hidden>REF</span>
             <span id="raid-meta-badge">GLM · Hyjal 20N</span>
             <span class="dot" aria-hidden="true">·</span>
             <span id="result-badge" class="result-badge down">DOWN</span>
@@ -100,6 +101,13 @@
       </div>
     </header>
 
+    <!-- Active Reference Fight Banner (only shown when watching another guild's kill) -->
+    <div id="ref-banner" class="ref-banner" hidden role="status" aria-live="polite">
+      <span class="ref-badge">REF</span>
+      <span id="ref-banner-text" class="ref-banner-text"></span>
+      <button type="button" id="ref-back-btn" class="ref-back-btn">← Back to GLM</button>
+    </div>
+
     <!-- Display Options Native Popover -->
     <div id="options-popover" class="options-popover" popover>
       <div class="popover-title">3D &amp; Overlay Layers</div>
@@ -110,6 +118,14 @@
       <label class="opt-row"><input type="checkbox" id="opt-aggro" checked> Boss target lines</label>
       <label class="opt-row"><input type="checkbox" id="opt-fct" checked> Floating combat numbers</label>
       <label class="opt-row"><input type="checkbox" id="opt-telegraphs" checked> Spell telegraphs &amp; VFX</label>
+      <label class="opt-row opt-select-row">
+        <span>Player skill VFX</span>
+        <select id="opt-player-vfx" class="wow-select opt-inline-select" aria-label="Player skill VFX mode">
+          <option value="all" selected>All (subtle)</option>
+          <option value="selected">Selected only</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
       <label class="opt-row"><input type="checkbox" id="opt-zone-labels" checked> Danger zone labels</label>
       <label class="opt-row"><input type="checkbox" id="opt-warn-rings" checked> Standing-in-bad / HIT rings</label>
       <label class="opt-row"><input type="checkbox" id="opt-hitboxes" checked> Boss hitbox &amp; facing cone</label>
@@ -221,6 +237,7 @@
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="deaths" id="tab-deaths-btn">Deaths</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="skills">Skills</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="hits" id="tab-hits-btn">Hits</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="ref" id="tab-ref-btn">Ref</button>
         </div>
 
         <!-- Meters Tab -->
@@ -259,6 +276,11 @@
         <!-- Avoidable Damage / Who Got Hit Tab -->
         <div class="tab-pane" id="pane-hits" role="tabpanel" hidden>
           <div class="hits-list scroller" id="hits-list"></div>
+        </div>
+
+        <!-- Reference Kills (Other Guilds) Tab -->
+        <div class="tab-pane" id="pane-ref" role="tabpanel" hidden>
+          <div class="ref-list scroller" id="ref-list"></div>
         </div>
       </div>
     </aside>
