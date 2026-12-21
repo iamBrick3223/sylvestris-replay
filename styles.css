@@ -1979,13 +1979,19 @@ dialog.death-dialog::backdrop {
     order: 3;
   }
   .hud-left {
-    top: 138px;
+    top: 174px;
   }
   .hud-right {
-    top: 120px;
+    top: 174px;
   }
   .callout-toast {
-    top: 138px;
+    top: 176px;
+  }
+  .ref-banner {
+    top: 172px;
+  }
+  body.watching-ref .callout-toast {
+    top: 204px;
   }
 }
 
