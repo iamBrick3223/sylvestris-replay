@@ -63,6 +63,11 @@
     "Jagged Wounds": '#ef4444',
     "Curative Spores": '#4ade80',
     "Amethyst Attunement": '#c084fc',
+    "Crushing Waters": '#38bdf8',
+    "Power Overwhelming": '#f43f5e',
+    "Fel Drenched": '#4ade80',
+    "Flame Nova": '#f97316',
+    "Chain Lightning": '#7dd3fc',
   };
 
   // Classic WoW dispel-type border colours & crisp vector glyph kinds for all hostile debuffs
@@ -96,6 +101,11 @@
     "Unstable Amethyst":     { border: '#a855f7', bg: '#2e1065', fg: '#e9d5ff', glyph: 'curse',  code: 'U' },
     "Jagged Wounds":         { border: '#ef4444', bg: '#450a0a', fg: '#fca5a5', glyph: 'bleed',  code: 'J' },
     "Curative Spores":       { border: '#4ade80', bg: '#052e16', fg: '#bbf7d0', glyph: 'plague', code: 'C' },
+    "Crushing Waters":       { border: '#38bdf8', bg: '#0c2d48', fg: '#bae6fd', glyph: 'orb',    code: 'W' },
+    "Power Overwhelming":    { border: '#f43f5e', bg: '#4c0519', fg: '#fecdd3', glyph: 'bolt',   code: 'O' },
+    "Fel Drenched":          { border: '#4ade80', bg: '#052e16', fg: '#bbf7d0', glyph: 'poison', code: 'F' },
+    "Flame Nova":            { border: '#f97316', bg: '#431407', fg: '#fed7aa', glyph: 'flame',  code: 'N' },
+    "Chain Lightning":       { border: '#7dd3fc', bg: '#082f49', fg: '#e0f2fe', glyph: 'bolt',   code: 'L' },
   };
 
   function drawDebuffIcon(ctx, x, y, sz, name, rem, dur) {
@@ -1692,6 +1702,190 @@
       }
       bodyGroup.add(shards);
       bodyGroup.userData.shards = shards;
+    } else if (kind === 'furbolg') {
+      // Elder Tangleclaw: hulking Furbolg Shaman Elder with bear snout, tusks, feathered headdress & storm-totem staff
+      const furMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.9, flatShading: true });
+      const greyFurMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.88, flatShading: true });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.92, flatShading: true });
+      const boneMat = new THREE.MeshStandardMaterial({ color: 0xe5e0d5, roughness: 0.72, flatShading: true });
+      const tealMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.5, roughness: 0.4, flatShading: true });
+      const orbMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
+      for (const s of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 2.0, 6), furMat);
+        leg.position.set(s * 1.15, 1.0, 0);
+        leg.castShadow = true;
+        bodyGroup.add(leg);
+      }
+      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(2.25, 0), furMat);
+      torso.scale.set(1.28, 1.12, 1.1);
+      torso.position.set(0, 3.55, 0.05);
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const mane = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75, 0), greyFurMat);
+      mane.scale.set(1.32, 0.72, 1.15);
+      mane.position.set(0, 4.95, -0.15);
+      bodyGroup.add(mane);
+
+      // Bone shaman totem necklace across chest
+      for (let i = -2; i <= 2; i++) {
+        const bead = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.65, 4), boneMat);
+        bead.position.set(i * 0.46, 4.15 - Math.abs(i) * 0.14, 1.95 - Math.abs(i) * 0.18);
+        bead.rotation.x = Math.PI;
+        bodyGroup.add(bead);
+      }
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(1.12, 0), furMat);
+      head.position.set(0, 5.4, 1.25);
+      bodyGroup.add(head);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.62, 0.85), greyFurMat);
+      snout.position.set(0, 5.15, 2.1);
+      bodyGroup.add(snout);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.2, 0.24), eyeMat);
+      eyes.position.set(0, 5.62, 2.2);
+      bodyGroup.add(eyes);
+
+      // Tusks & feathered shaman headdress
+      for (const s of [-1, 1]) {
+        const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.72, 4), boneMat);
+        tusk.position.set(s * 0.42, 4.95, 2.55);
+        tusk.rotation.x = 0.5;
+        bodyGroup.add(tusk);
+
+        const ear = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), furMat);
+        ear.position.set(s * 0.88, 6.25, 1.15);
+        bodyGroup.add(ear);
+      }
+      for (let i = -2; i <= 2; i++) {
+        const feather = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.55 - Math.abs(i) * 0.18, 4), i % 2 === 0 ? tealMat : boneMat);
+        feather.position.set(i * 0.42, 6.65 - Math.abs(i) * 0.1, 0.65);
+        feather.rotation.z = -i * 0.28;
+        feather.rotation.x = -0.35;
+        bodyGroup.add(feather);
+      }
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-2.6, 4.55, 0.2);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(2.6, 4.55, 0.2);
+      for (const [ag, s] of [[leftArm, -1], [rightArm, 1]]) {
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 2.4, 6), furMat);
+        upper.position.set(s * 0.28, -1.15, 0.35);
+        upper.rotation.x = 0.28;
+        upper.castShadow = true;
+        ag.add(upper);
+        const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.92, 0), greyFurMat);
+        fist.position.set(s * 0.38, -2.45, 0.82);
+        ag.add(fist);
+      }
+      // Totem storm staff in right hand + glowing electric orb
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 6.4, 5), woodMat);
+      staff.position.set(0.65, -0.3, 1.35);
+      rightArm.add(staff);
+      const crossBar = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.25, 0.25), boneMat);
+      crossBar.position.set(0.65, 2.35, 1.35);
+      rightArm.add(crossBar);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), orbMat);
+      orb.position.set(0.65, 3.05, 1.35);
+      rightArm.add(orb);
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+      bodyGroup.userData.orb = orb;
+    } else if (kind === 'well') {
+      // Well of Sorrow: corrupted aqua-fel water elemental rising from a dark cracked stone well basin
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x2a2e38, roughness: 0.92, flatShading: true });
+      const waterMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, emissive: 0x0f766e, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.18, flatShading: true });
+      const crestMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, emissive: 0x0d9488, emissiveIntensity: 0.65, roughness: 0.22, flatShading: true });
+      const felMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xecfeff });
+
+      // Cracked obsidian well rim & vortex base ring
+      const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.65, 3.05, 1.55, 8), stoneMat);
+      basin.position.y = 0.78;
+      basin.castShadow = true;
+      bodyGroup.add(basin);
+
+      const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 0.2, 10), crestMat);
+      pool.position.y = 1.52;
+      bodyGroup.add(pool);
+
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.2, 0.55), stoneMat);
+        post.position.set(Math.cos(a) * 2.7, 1.4, Math.sin(a) * 2.7);
+        bodyGroup.add(post);
+      }
+
+      // Surging water-elemental torso & crested wave shoulders
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.25, 3.6, 7), waterMat);
+      column.position.set(0, 3.35, 0);
+      column.castShadow = true;
+      bodyGroup.add(column);
+
+      const chest = new THREE.Mesh(new THREE.OctahedronGeometry(1.95, 0), crestMat);
+      chest.scale.set(1.22, 1.05, 0.95);
+      chest.position.set(0, 4.95, 0.1);
+      chest.castShadow = true;
+      bodyGroup.add(chest);
+
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), felMat);
+      core.position.set(0, 4.75, 1.38);
+      bodyGroup.add(core);
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), waterMat);
+      head.position.set(0, 6.45, 0.35);
+      bodyGroup.add(head);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.55, 6), crestMat);
+      crown.position.set(0, 7.25, 0.1);
+      bodyGroup.add(crown);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, 0.32), eyeMat);
+      eyes.position.set(0, 6.45, 1.22);
+      bodyGroup.add(eyes);
+
+      // Sweeping water-wave arms
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-2.35, 5.25, 0.2);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(2.35, 5.25, 0.2);
+      for (const [ag, s] of [[leftArm, -1], [rightArm, 1]]) {
+        const wave = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.1, 5), crestMat);
+        wave.position.set(s * 0.45, -1.0, 0.55);
+        wave.rotation.z = s * 0.35;
+        wave.rotation.x = 0.55;
+        ag.add(wave);
+        const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), felMat);
+        drop.position.set(s * 0.65, -2.35, 1.3);
+        ag.add(drop);
+      }
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+
+      // Rotating fel-aqua base sigil + 4 orbiting Corrupted Tear droplets
+      const runeCircle = new THREE.Group();
+      runeCircle.position.y = 0.09;
+      const r1 = new THREE.Mesh(new THREE.RingGeometry(3.1, 3.45, 24), new THREE.MeshBasicMaterial({ color: 0x2dd4bf, side: THREE.DoubleSide, transparent: true, opacity: 0.65, depthWrite: false }));
+      r1.rotation.x = -Math.PI / 2;
+      const r2 = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.65, 6), new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.58, depthWrite: false }));
+      r2.rotation.x = -Math.PI / 2;
+      runeCircle.add(r1, r2);
+      bodyGroup.add(runeCircle);
+      bodyGroup.userData.runeCircle = runeCircle;
+
+      const shards = new THREE.Group();
+      shards.position.y = 4.4;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        const tear = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), felMat);
+        tear.scale.set(0.75, 1.45, 0.75);
+        tear.position.set(Math.cos(a) * 3.6, (i % 2 === 0 ? 0.6 : -0.4), Math.sin(a) * 3.6);
+        shards.add(tear);
+      }
+      bodyGroup.add(shards);
+      bodyGroup.userData.shards = shards;
     } else {
       const mat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5, flatShading: true });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 5.0, 6), mat);
@@ -1838,11 +2032,13 @@
         frostcave: 0x0b1624,
         webcave: 0x120d1e,
         amethyst: 0x160d24,
+        totemcave: 0x0f1822,
+        sorrowcave: 0x091c22,
       };
       this.scene.fog.color.setHex(fogColors[data.meta.theme] || 0x111a24);
 
       // Switch sky, ground texture & perimeter props between Hyjal Summit and Barrow Deeps
-      const isBarrow = data.meta.zoneId === 3003 || data.meta.theme === 'frostcave' || data.meta.theme === 'webcave' || data.meta.theme === 'amethyst';
+      const isBarrow = data.meta.zoneId === 3003 || data.meta.theme === 'frostcave' || data.meta.theme === 'webcave' || data.meta.theme === 'amethyst' || data.meta.theme === 'totemcave' || data.meta.theme === 'sorrowcave';
       this.hyjalEnvGroup.visible = !isBarrow;
       this.barrowEnvGroup.visible = isBarrow;
       this.hyjalSky.visible = !isBarrow;
@@ -2815,14 +3011,27 @@
             for (const leg of m.bodyGroup.userData.spiderLegs) {
               leg.group.rotation.z = Math.sin(this.elapsedAnim * 7.0 + leg.idx * 1.3 + (leg.side < 0 ? Math.PI : 0)) * 0.12;
             }
-          } else if (m.kind === 'crystal') {
+          } else if (m.kind === 'crystal' || m.kind === 'well') {
             if (m.bodyGroup.userData.shards) {
-              m.bodyGroup.userData.shards.rotation.y = this.elapsedAnim * 1.8;
+              m.bodyGroup.userData.shards.rotation.y = this.elapsedAnim * (m.kind === 'well' ? 1.5 : 1.8);
+            }
+            if (m.bodyGroup.userData.runeCircle) {
+              m.bodyGroup.userData.runeCircle.rotation.y = -this.elapsedAnim * 0.9;
             }
             const isCast = !!(s.cast && s.cast.active);
             const sway = Math.sin(this.elapsedAnim * (isCast ? 7.0 : 2.0)) * (isCast ? 0.38 : 0.08);
             if (m.bodyGroup.userData.leftArm) m.bodyGroup.userData.leftArm.rotation.x = isCast ? -0.5 + sway : sway;
             if (m.bodyGroup.userData.rightArm) m.bodyGroup.userData.rightArm.rotation.x = isCast ? -0.5 - sway : -sway;
+          } else if (m.kind === 'furbolg') {
+            if (m.bodyGroup.userData.orb) {
+              const pOrb = 1 + Math.sin(this.elapsedAnim * 5.2) * 0.2;
+              m.bodyGroup.userData.orb.scale.setScalar(pOrb);
+              m.bodyGroup.userData.orb.rotation.y = this.elapsedAnim * 2.4;
+            }
+            const isCast = !!(s.cast && s.cast.active);
+            const sway = Math.sin(this.elapsedAnim * (isCast ? 7.2 : 2.2)) * (isCast ? 0.36 : 0.09);
+            if (m.bodyGroup.userData.leftArm) m.bodyGroup.userData.leftArm.rotation.x = isCast ? -0.42 + sway : sway;
+            if (m.bodyGroup.userData.rightArm) m.bodyGroup.userData.rightArm.rotation.x = isCast ? -0.42 - sway : -sway;
           } else if (m.kind === 'fel') {
             const isMeta = !!(state.activeBossAuras && state.activeBossAuras.some((ba) => ba[2] === a.id && ba[3] === 'Metamorphosis'));
             if (m.bodyGroup.userData.metaGroup) {
@@ -3479,6 +3688,70 @@
               const ang = (k / 5) * Math.PI * 2 + vt;
               this._putSpike(tx + Math.cos(ang) * (1.2 + u * 4.0), 0.7 * fade, tz + Math.sin(ang) * (1.2 + u * 4.0), 0.8, 1.5 * fade + 0.2, 0.25, 0, 0xa855f7);
             }
+          } else if (abName === 'Chain Lightning') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            this._putBolt(bx, 4.4, bz, tx, 1.8, tz, 1.25, 0x7dd3fc, fade, vt);
+            for (let k = 0; k < 3; k++) {
+              const ang = (k / 3) * Math.PI * 2 + vt;
+              this._putBolt(tx, 1.8, tz, tx + Math.cos(ang) * (2.5 + u * 4.5), 1.4, tz + Math.sin(ang) * (2.5 + u * 4.5), 0.9, 0xe0f2fe, fade * 0.85, k + vt);
+            }
+          } else if (abName === 'Flame Nova') {
+            putRing(vx, vz, 1.8 + u * 6.8, 0xf97316, fade);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              const rr = 1.6 + u * 5.6;
+              this._putConeFx(vx + Math.cos(ang) * rr, 0, vz + Math.sin(ang) * rr, 0, ang, 0, 1.25, 1.75 * fade + 0.25, k % 2 === 0 ? 0xf97316 : 0xfacc15, fade * 0.9);
+            }
+          } else if (abName === 'Crushing Waters') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            this._putPillar(tx, tz, 1.8 * (1 - u * 0.25), 0x0ea5e9, 0xbae6fd, fade * 0.65);
+            this._putCloud(tx, 1.8 + u * 1.4, tz, 1.4 + u, 0x38bdf8, fade * 0.45);
+          } else if (abName === 'Summon Totem' || abName === 'Furious Assault' || abName === 'Call of the Earth' || abName === 'Totemic Resurgence') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const colMap = { 'Summon Totem': 0xa855f7, 'Furious Assault': 0x38bdf8, 'Call of the Earth': 0xf59e0b, 'Totemic Resurgence': 0xc084fc };
+            this._putPillar(bx, bz, 1.6 + u * 1.2, colMap[abName], 0xffffff, fade * 0.65);
+            if (abName === 'Call of the Earth') {
+              for (let k = 0; k < 5; k++) {
+                const ang = (k / 5) * Math.PI * 2 + vt;
+                this._putSpike(bx + Math.cos(ang) * (3.0 + u * 4.5), 0.75 * fade, bz + Math.sin(ang) * (3.0 + u * 4.5), 0.9, 1.5 * fade + 0.2, 0.18, 0, 0x78716c);
+              }
+            }
+          } else if (abName === 'Merciless Flood') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            putRing(bx, bz, 3.0 + u * 28.0, 0x2dd4bf, fade * 0.85);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              const rr = 3.0 + u * 18.0;
+              this._putPillar(bx + Math.cos(ang) * rr, bz + Math.sin(ang) * rr, 1.15 * fade + 0.25, 0x0d9488, 0x99f6e4, fade * 0.55);
+            }
+          } else if (abName === 'Power Overwhelming') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            this._putPillar(bx, bz, 2.2 + u * 1.8, 0xf43f5e, 0xfef08a, fade * 0.78);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              this._putBolt(bx, 4.2, bz, bx + Math.cos(ang) * (4.0 + u * 18.0), 1.0, bz + Math.sin(ang) * (4.0 + u * 18.0), 1.4, k % 2 === 0 ? 0xf43f5e : 0x2dd4bf, fade, k + vt);
+            }
+          } else if (abName === 'Hydraulic Press') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            this._putSlash(tx, 2.2, tz, 0.25, Math.PI / 2 + bf, 0.1, 3.8, 0x38bdf8, fade);
+            this._putSlash(tx, 1.3, tz, 0.25, Math.PI / 2 + bf + Math.PI, -0.1, 3.4, 0x2dd4bf, fade);
+            this._putCloud(tx, 1.6 + u * 1.2, tz, 1.5 + u, 0x67e8f9, fade * 0.45);
+          } else if (abName === 'Violent Swell') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            this._putPillar(tx, tz, 2.1 * (1 - u * 0.3), 0x06b6d4, 0xe0f2fe, fade * 0.75);
+            for (let k = 0; k < 4; k++) {
+              const ang = (k / 4) * Math.PI * 2 + vt;
+              this._putCloud(tx + Math.cos(ang) * (1.5 + u * 4.8), 1.2 + u * 2.5, tz + Math.sin(ang) * (1.5 + u * 4.8), 1.1, 0x67e8f9, fade * 0.55);
+            }
+          } else if (abName === 'Summon Tears' || abName === 'Fel Drenched') {
+            for (let k = 0; k < 4; k++) {
+              const ang = (k / 4) * Math.PI * 2 + vt;
+              const rr = 1.4 + u * 3.8;
+              this._putCloud(vx + Math.cos(ang) * rr, 1.0 + u * 1.8, vz + Math.sin(ang) * rr, 1.0, 0x4ade80, fade * 0.55);
+              this._putConeFx(vx + Math.cos(ang) * rr, 0, vz + Math.sin(ang) * rr, 0, ang, 0, 0.85, 1.2 * fade + 0.2, 0x22c55e, fade * 0.8);
+            }
           } else {
             const cols = { 11: 0xf59e0b, 12: 0x34d399, 13: 0xa3e635, 14: 0xc084fc, 15: 0xff595e };
             const maxR = kind === 13 ? 4.8 : (kind === 11 ? 9.5 : 6.8);
@@ -3742,6 +4015,12 @@
             this._putPillar(bx, bz, 0.9 + prog * 1.4, 0xa855f7, 0xf5d0fe, 0.26 + prog * 0.24);
           } else if (charging && abName === 'Frigid Squall') {
             this._putPillar(bx, bz, 0.9 + prog * 1.3, 0x38bdf8, 0xe0f2fe, 0.24 + prog * 0.22);
+          } else if (charging && abName === 'Power Overwhelming') {
+            this._putPillar(bx, bz, 1.0 + prog * 1.7, 0xf43f5e, 0xfef08a, 0.28 + prog * 0.26);
+          } else if (charging && abName === 'Merciless Flood') {
+            this._putPillar(bx, bz, 0.9 + prog * 1.5, 0x2dd4bf, 0x99f6e4, 0.24 + prog * 0.24);
+          } else if (charging && abName === 'Totemic Resurgence') {
+            this._putPillar(bx, bz, 0.9 + prog * 1.3, 0xc084fc, 0xf5d0fe, 0.24 + prog * 0.2);
           }
           if (this.opts.zoneLabels && this._activeZoneLabels.length < 7) {
             this._activeZoneLabels.push({
@@ -3767,6 +4046,15 @@
             item.inner.scale.set(rad * prog, rad * prog, 1);
             item.inner.material.color.setHex(colHex);
             item.inner.material.opacity = fade * 0.14;
+          }
+          if (abName === 'Chain Lightning' && !charging && ss && targets.length > 0) {
+            let lx = ss.renderX, ly = 4.2, lz = ss.renderZ;
+            for (const ptid of targets.slice(0, 5)) {
+              const ps = state.actors.get(ptid);
+              if (!ps || ps.dead) continue;
+              this._putBolt(lx, ly, lz, ps.renderX, 1.7, ps.renderZ, 0.95, 0x7dd3fc, fade, ptid);
+              lx = ps.renderX; ly = 1.7; lz = ps.renderZ;
+            }
           }
         }
 
@@ -3803,6 +4091,11 @@
           } else if (nm === 'Fixate') {
             const ang = this.elapsedAnim * 5 + p.id;
             this._putArrow(ps.renderX + Math.cos(ang) * 1.5, 2.8, ps.renderZ + Math.sin(ang) * 1.5, ps.renderX, 2.0, ps.renderZ, 0.65, 0xf87171, 0xff1e42, 0.9);
+          } else if (nm === 'Crushing Waters') {
+            this._putPillar(ps.renderX, ps.renderZ, 0.95, 0x0ea5e9, 0xbae6fd, 0.36);
+          } else if (nm === 'Power Overwhelming') {
+            const ang = this.elapsedAnim * 4 + p.id;
+            this._putBolt(ps.renderX, 1.9, ps.renderZ, ps.renderX + Math.cos(ang) * 1.7, 0.4, ps.renderZ + Math.sin(ang) * 1.7, 0.45, 0xf43f5e, 0.85, p.id);
           }
         }
       }
