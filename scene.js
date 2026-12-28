@@ -88,6 +88,11 @@
     "Writhing Agony": '#4ade80',
     "Gruesome Wail": '#2dd4bf',
     "Mournful Blow": '#ef4444',
+    "Debilitate": '#a855f7',
+    "Lucent Beam": '#67e8f9',
+    "Lunar Rage": '#38bdf8',
+    "Strength of the Moon": '#93c5fd',
+    "Berserk": '#ef4444',
   };
 
   // Classic WoW dispel-type border colours & crisp vector glyph kinds for all hostile debuffs
@@ -146,6 +151,11 @@
     "Writhing Agony":        { border: '#4ade80', bg: '#052e16', fg: '#bbf7d0', glyph: 'plague', code: 'A' },
     "Gruesome Wail":         { border: '#2dd4bf', bg: '#042f2e', fg: '#ccfbf1', glyph: 'curse',  code: 'W' },
     "Mournful Blow":         { border: '#ef4444', bg: '#450a0a', fg: '#fecaca', glyph: 'slash',  code: 'M' },
+    "Debilitate":            { border: '#a855f7', bg: '#2e1065', fg: '#e9d5ff', glyph: 'curse',  code: 'D' },
+    "Lucent Beam":           { border: '#67e8f9', bg: '#083344', fg: '#cffafe', glyph: 'bolt',   code: 'L' },
+    "Lunar Rage":            { border: '#38bdf8', bg: '#0c2d48', fg: '#bae6fd', glyph: 'orb',    code: 'R' },
+    "Strength of the Moon":  { border: '#93c5fd', bg: '#172554', fg: '#dbeafe', glyph: 'orb',    code: 'S' },
+    "Berserk":               { border: '#ef4444', bg: '#450a0a', fg: '#fecaca', glyph: 'flame',  code: 'B' },
   };
 
   function drawDebuffIcon(ctx, x, y, sz, name, rem, dur) {
@@ -2224,6 +2234,156 @@
       }
       bodyGroup.add(shards);
       bodyGroup.userData.shards = shards;
+    } else if (kind === 'minderel') {
+      // Elder Minderel: emerald-and-gold Archdruid / Keeper of the Grove with stag antlers & nature staff
+      const robeMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.78, flatShading: true });
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c3d2e, roughness: 0.9, flatShading: true });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.55, flatShading: true });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xd97706, emissiveIntensity: 0.35, flatShading: true });
+      const orbMat = new THREE.MeshBasicMaterial({ color: 0x6ee7b7 });
+
+      const skirt = new THREE.Mesh(new THREE.ConeGeometry(2.15, 4.4, 8), robeMat);
+      skirt.position.y = 2.2;
+      skirt.castShadow = true;
+      bodyGroup.add(skirt);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 0.92, 2.35, 7), robeMat);
+      torso.position.y = 4.55;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const sigil = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), leafMat);
+      sigil.position.set(0, 4.7, 1.05);
+      bodyGroup.add(sigil);
+
+      for (const sx of [-1, 1]) {
+        const sh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.88, 0), leafMat);
+        sh.position.set(sx * 1.45, 5.45, 0);
+        bodyGroup.add(sh);
+      }
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.82, 0), barkMat);
+      head.position.set(0, 6.35, 0.15);
+      bodyGroup.add(head);
+
+      // Branching wooden stag antlers
+      for (const sx of [-1, 1]) {
+        const aMain = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.15, 5), barkMat);
+        aMain.position.set(sx * 0.92, 7.35, -0.05);
+        aMain.rotation.z = -sx * 0.48;
+        bodyGroup.add(aMain);
+        const aTip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.0, 4), goldMat);
+        aTip.position.set(sx * 1.42, 8.2, 0.12);
+        aTip.rotation.z = -sx * 0.18;
+        bodyGroup.add(aTip);
+      }
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-1.55, 5.15, 0.1);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(1.55, 5.15, 0.1);
+      const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 2.0, 5), robeMat);
+      lArm.position.set(-0.32, -0.75, 0.55);
+      lArm.rotation.x = 0.5;
+      leftArm.add(lArm);
+      const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 2.0, 5), robeMat);
+      rArm.position.set(0.32, -0.75, 0.55);
+      rArm.rotation.x = 0.5;
+      rightArm.add(rArm);
+
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 6.8, 5), goldMat);
+      staff.position.set(0.75, -0.2, 1.15);
+      rightArm.add(staff);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 0), orbMat);
+      orb.position.set(0.75, 3.3, 1.15);
+      rightArm.add(orb);
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+      bodyGroup.userData.orb = orb;
+
+      const runeCircle = new THREE.Group();
+      runeCircle.position.y = 0.09;
+      const r1 = new THREE.Mesh(new THREE.RingGeometry(3.0, 3.35, 24), new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.62, depthWrite: false }));
+      r1.rotation.x = -Math.PI / 2;
+      const r2 = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.55, 6), new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false }));
+      r2.rotation.x = -Math.PI / 2;
+      runeCircle.add(r1, r2);
+      bodyGroup.add(runeCircle);
+      bodyGroup.userData.runeCircle = runeCircle;
+
+      const shards = new THREE.Group();
+      shards.position.y = 4.4;
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), i % 2 === 0 ? leafMat : goldMat);
+        leaf.position.set(Math.cos(a) * 3.45, i % 2 === 0 ? 0.5 : -0.4, Math.sin(a) * 3.45);
+        shards.add(leaf);
+      }
+      bodyGroup.add(shards);
+      bodyGroup.userData.shards = shards;
+    } else if (kind === 'huntress') {
+      // Huntress Aelandra: sentinel night-elf huntress in dark violet-gold armour with twin amber moon-glaives
+      const armourMat = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.45, metalness: 0.45, flatShading: true });
+      const cloakMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.72, flatShading: true });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.4, flatShading: true });
+      const visorMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.35, 3.0, 6), armourMat);
+      legs.position.y = 1.5;
+      legs.castShadow = true;
+      bodyGroup.add(legs);
+
+      const cape = new THREE.Mesh(new THREE.ConeGeometry(2.1, 4.4, 5), cloakMat);
+      cape.position.set(0, 2.75, -0.75);
+      cape.rotation.x = 0.25;
+      bodyGroup.add(cape);
+
+      const torso = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), armourMat);
+      torso.scale.set(1.08, 1.25, 0.86);
+      torso.position.y = 4.15;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.78, 0), armourMat);
+      head.position.set(0, 5.9, 0.15);
+      bodyGroup.add(head);
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.35, 1.45), goldMat);
+      crest.position.set(0, 6.72, -0.05);
+      bodyGroup.add(crest);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.22, 0.34), visorMat);
+      visor.position.set(0, 5.92, 0.82);
+      bodyGroup.add(visor);
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-1.7, 4.9, 0.1);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(1.7, 4.9, 0.1);
+      for (const [ag, s] of [[leftArm, -1], [rightArm, 1]]) {
+        const sh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.78, 0), goldMat);
+        sh.position.set(s * 0.15, 0.2, 0);
+        ag.add(sh);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 1.9, 5), armourMat);
+        arm.position.set(s * 0.35, -0.7, 0.5);
+        arm.rotation.x = 0.55;
+        ag.add(arm);
+        const glaive = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.14, 4, 12, Math.PI * 1.25), goldMat);
+        glaive.position.set(s * 0.65, -1.2, 1.25);
+        glaive.rotation.y = s * Math.PI * 0.5;
+        glaive.rotation.z = 0.6;
+        ag.add(glaive);
+      }
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+
+      const runeCircle = new THREE.Group();
+      runeCircle.position.y = 0.09;
+      const r1 = new THREE.Mesh(new THREE.RingGeometry(2.8, 3.15, 24), new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.62, depthWrite: false }));
+      r1.rotation.x = -Math.PI / 2;
+      runeCircle.add(r1);
+      bodyGroup.add(runeCircle);
+      bodyGroup.userData.runeCircle = runeCircle;
     } else {
       const mat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5, flatShading: true });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 5.0, 6), mat);
@@ -4403,6 +4563,24 @@
           } else if (abName === 'Astral Bulwark') {
             const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
             this._putPillar(bx, bz, 2.4, 0x93c5fd, 0xfde68a, fade * 0.55);
+          } else if (abName === 'Debilitate') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            putRing(tx, tz, 1.4 + u * 5.0, 0xa855f7, fade * 0.82);
+            this._putCloud(tx, 1.6 + u * 1.1, tz, 1.05, 0x7e22ce, fade * 0.5);
+          } else if (abName === 'Lunar Rage') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            putRing(bx, bz, 3.0 + u * 27.0, 0x38bdf8, fade * 0.88);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              this._putPillar(bx + Math.cos(ang) * (3.0 + u * 16.0), bz + Math.sin(ang) * (3.0 + u * 16.0), 1.05 * fade + 0.2, 0x38bdf8, 0xe0f2fe, fade * 0.58);
+            }
+          } else if (abName === 'Lucent Beam' && ss && ts) {
+            this._putBolt(ss.renderX, 4.2, ss.renderZ, ts.renderX, 1.8, ts.renderZ, 1.45, 0x67e8f9, fade, vt);
+            putRing(ts.renderX, ts.renderZ, 1.3 + u * 4.5, 0x38bdf8, fade * 0.82);
+          } else if (abName === 'Strength of the Moon' || abName === 'Berserk') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const col = abName === 'Berserk' ? 0xef4444 : 0x93c5fd;
+            this._putPillar(bx, bz, 2.0 + u * 1.4, col, 0xfef08a, fade * 0.65);
           } else {
             const cols = { 11: 0xf59e0b, 12: 0x34d399, 13: 0xa3e635, 14: 0xc084fc, 15: 0xff595e };
             const maxR = kind === 13 ? 4.8 : (kind === 11 ? 9.5 : 6.8);
@@ -4794,6 +4972,8 @@
             this._putPillar(bx, bz, 1.0 + prog * 1.5, 0xa855f7, 0x67e8f9, 0.28 + prog * 0.24);
           } else if (charging && abName === 'Lunar Cascade') {
             this._putPillar(bx, bz, 1.0 + prog * 1.7, 0x60a5fa, 0xe0f2fe, 0.28 + prog * 0.26);
+          } else if (charging && abName === 'Lunar Rage') {
+            this._putPillar(bx, bz, 0.95 + prog * 1.6, 0x38bdf8, 0xfef08a, 0.28 + prog * 0.24);
           }
           if (this.opts.zoneLabels && this._activeZoneLabels.length < 9) {
             this._activeZoneLabels.push({
