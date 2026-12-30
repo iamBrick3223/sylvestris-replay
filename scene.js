@@ -93,6 +93,12 @@
     "Lunar Rage": '#38bdf8',
     "Strength of the Moon": '#93c5fd',
     "Berserk": '#ef4444',
+    "Passion Nova": '#ec4899',
+    "Ravish": '#ef4444',
+    "Out With a Bang": '#f97316',
+    "Wicked Discharge": '#a855f7',
+    "Primal Attraction": '#f472b6',
+    "Love Crazed": '#fb7185',
   };
 
   // Classic WoW dispel-type border colours & crisp vector glyph kinds for all hostile debuffs
@@ -156,6 +162,12 @@
     "Lunar Rage":            { border: '#38bdf8', bg: '#0c2d48', fg: '#bae6fd', glyph: 'orb',    code: 'R' },
     "Strength of the Moon":  { border: '#93c5fd', bg: '#172554', fg: '#dbeafe', glyph: 'orb',    code: 'S' },
     "Berserk":               { border: '#ef4444', bg: '#450a0a', fg: '#fecaca', glyph: 'flame',  code: 'B' },
+    "Passion Nova":          { border: '#ec4899', bg: '#500724', fg: '#fbcfe8', glyph: 'flame',  code: 'P' },
+    "Ravish":                { border: '#ef4444', bg: '#450a0a', fg: '#fecaca', glyph: 'slash',  code: 'R' },
+    "Out With a Bang":       { border: '#f97316', bg: '#431407', fg: '#fed7aa', glyph: 'flame',  code: '!' },
+    "Wicked Discharge":      { border: '#a855f7', bg: '#2e1065', fg: '#e9d5ff', glyph: 'bolt',   code: 'W' },
+    "Primal Attraction":     { border: '#f472b6', bg: '#500724', fg: '#fce7f3', glyph: 'curse',  code: 'A' },
+    "Love Crazed":           { border: '#fb7185', bg: '#4c0519', fg: '#ffe4e6', glyph: 'flame',  code: 'L' },
   };
 
   function drawDebuffIcon(ctx, x, y, sz, name, rem, dur) {
@@ -2384,6 +2396,162 @@
       runeCircle.add(r1);
       bodyGroup.add(runeCircle);
       bodyGroup.userData.runeCircle = runeCircle;
+    } else if (kind === 'incubus') {
+      // Ravus: crimson-obsidian winged Incubus with horned demon head, bat-wings, and twin crimson whip-blades
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x3b1024, roughness: 0.6, flatShading: true });
+      const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e1b2e, roughness: 0.45, metalness: 0.45, flatShading: true });
+      const crimMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.65, flatShading: true });
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0x881337, emissive: 0x4c0519, emissiveIntensity: 0.35, side: THREE.DoubleSide, flatShading: true });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.35, 3.0, 6), armorMat);
+      legs.position.y = 1.5;
+      legs.castShadow = true;
+      bodyGroup.add(legs);
+
+      const torso = new THREE.Mesh(new THREE.OctahedronGeometry(1.65, 0), skinMat);
+      torso.scale.set(1.15, 1.3, 0.9);
+      torso.position.y = 4.2;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.88, 0), skinMat);
+      head.position.set(0, 6.05, 0.2);
+      bodyGroup.add(head);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.2, 0.34), eyeMat);
+      eyes.position.set(0, 6.08, 0.9);
+      bodyGroup.add(eyes);
+
+      for (const sx of [-1, 1]) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.28, 2.0, 5), crimMat);
+        horn.position.set(sx * 0.72, 7.05, -0.05);
+        horn.rotation.z = -sx * 0.42;
+        horn.rotation.x = -0.25;
+        bodyGroup.add(horn);
+      }
+
+      const leftWing = new THREE.Group();
+      leftWing.position.set(-0.9, 5.1, -0.75);
+      const rightWing = new THREE.Group();
+      rightWing.position.set(0.9, 5.1, -0.75);
+      for (const [wg, s] of [[leftWing, -1], [rightWing, 1]]) {
+        const w1 = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4.2, 3), wingMat);
+        w1.scale.set(1.0, 1.0, 0.16);
+        w1.position.set(s * 1.9, 0.65, -0.25);
+        w1.rotation.z = -s * 1.15;
+        wg.add(w1);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.1, 4), crimMat);
+        claw.position.set(s * 3.1, 1.85, -0.2);
+        claw.rotation.z = -s * 0.4;
+        wg.add(claw);
+      }
+      bodyGroup.add(leftWing, rightWing);
+      bodyGroup.userData.leftWing = leftWing;
+      bodyGroup.userData.rightWing = rightWing;
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-1.85, 4.85, 0.15);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(1.85, 4.85, 0.15);
+      for (const [ag, s] of [[leftArm, -1], [rightArm, 1]]) {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 2.2, 5), skinMat);
+        arm.position.set(s * 0.35, -0.8, 0.5);
+        arm.rotation.x = 0.5;
+        ag.add(arm);
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 2.65, 4), crimMat);
+        blade.position.set(s * 0.62, -1.65, 1.5);
+        blade.rotation.x = Math.PI * 0.52;
+        ag.add(blade);
+      }
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+
+      const runeCircle = new THREE.Group();
+      runeCircle.position.y = 0.09;
+      const r1 = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.25, 24), new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.66, depthWrite: false }));
+      r1.rotation.x = -Math.PI / 2;
+      runeCircle.add(r1);
+      bodyGroup.add(runeCircle);
+      bodyGroup.userData.runeCircle = runeCircle;
+    } else if (kind === 'succubus') {
+      // Darlissa: magenta-violet winged Succubus with curved horns, flared bat-wings & glowing charm orb
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x4a044e, roughness: 0.58, flatShading: true });
+      const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e1b2e, roughness: 0.42, metalness: 0.4, flatShading: true });
+      const magMat = new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xdb2777, emissiveIntensity: 0.68, flatShading: true });
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0x9d174d, emissive: 0x701a75, emissiveIntensity: 0.35, side: THREE.DoubleSide, flatShading: true });
+      const orbMat = new THREE.MeshBasicMaterial({ color: 0xfbcfe8 });
+
+      const skirt = new THREE.Mesh(new THREE.ConeGeometry(1.75, 3.8, 7), armorMat);
+      skirt.position.y = 1.9;
+      skirt.castShadow = true;
+      bodyGroup.add(skirt);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.72, 2.2, 7), skinMat);
+      torso.position.y = 4.25;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 0), skinMat);
+      head.position.set(0, 5.95, 0.15);
+      bodyGroup.add(head);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 0.3), orbMat);
+      eyes.position.set(0, 5.98, 0.8);
+      bodyGroup.add(eyes);
+
+      for (const sx of [-1, 1]) {
+        const horn = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.12, 4, 8, Math.PI * 1.1), magMat);
+        horn.position.set(sx * 0.65, 6.65, -0.05);
+        horn.rotation.y = sx * Math.PI * 0.35;
+        bodyGroup.add(horn);
+      }
+
+      const leftWing = new THREE.Group();
+      leftWing.position.set(-0.75, 4.95, -0.7);
+      const rightWing = new THREE.Group();
+      rightWing.position.set(0.75, 4.95, -0.7);
+      for (const [wg, s] of [[leftWing, -1], [rightWing, 1]]) {
+        const w1 = new THREE.Mesh(new THREE.ConeGeometry(1.45, 3.9, 3), wingMat);
+        w1.scale.set(1.0, 1.0, 0.15);
+        w1.position.set(s * 1.75, 0.6, -0.2);
+        w1.rotation.z = -s * 1.1;
+        wg.add(w1);
+      }
+      bodyGroup.add(leftWing, rightWing);
+      bodyGroup.userData.leftWing = leftWing;
+      bodyGroup.userData.rightWing = rightWing;
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-1.35, 4.9, 0.1);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(1.35, 4.9, 0.1);
+      const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.9, 5), skinMat);
+      lArm.position.set(-0.3, -0.7, 0.55);
+      lArm.rotation.x = 0.55;
+      leftArm.add(lArm);
+      const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.9, 5), skinMat);
+      rArm.position.set(0.3, -0.7, 0.55);
+      rArm.rotation.x = 0.55;
+      rightArm.add(rArm);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.6, 0), orbMat);
+      orb.position.set(0.55, -1.25, 1.35);
+      rightArm.add(orb);
+      const whip = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.1, 4, 12, Math.PI * 1.3), magMat);
+      whip.position.set(-0.65, -1.35, 1.25);
+      whip.rotation.y = -Math.PI * 0.45;
+      leftArm.add(whip);
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+      bodyGroup.userData.orb = orb;
+
+      const runeCircle = new THREE.Group();
+      runeCircle.position.y = 0.09;
+      const r1 = new THREE.Mesh(new THREE.RingGeometry(2.85, 3.2, 24), new THREE.MeshBasicMaterial({ color: 0xec4899, side: THREE.DoubleSide, transparent: true, opacity: 0.66, depthWrite: false }));
+      r1.rotation.x = -Math.PI / 2;
+      runeCircle.add(r1);
+      bodyGroup.add(runeCircle);
+      bodyGroup.userData.runeCircle = runeCircle;
     } else {
       const mat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5, flatShading: true });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 5.0, 6), mat);
@@ -4581,6 +4749,29 @@
             const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
             const col = abName === 'Berserk' ? 0xef4444 : 0x93c5fd;
             this._putPillar(bx, bz, 2.0 + u * 1.4, col, 0xfef08a, fade * 0.65);
+          } else if (abName === 'Passion Nova') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            putRing(bx, bz, 3.0 + u * 26.0, 0xec4899, fade * 0.9);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              this._putCloud(bx + Math.cos(ang) * (2.5 + u * 16.0), 1.5 + u * 1.8, bz + Math.sin(ang) * (2.5 + u * 16.0), 1.2, k % 2 === 0 ? 0xf472b6 : 0xf43f5e, fade * 0.56);
+            }
+          } else if (abName === 'Ravish') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            this._putSlash(bx + Math.cos(-bf) * 3.4, 2.3, bz + Math.sin(-bf) * 3.4, 0.25, Math.PI / 2 + bf, 0.22, 6.2, 0xf43f5e, fade);
+            this._putSlash(bx + Math.cos(-bf) * 3.4, 1.5, bz + Math.sin(-bf) * 3.4, 0.25, Math.PI / 2 + bf, -0.22, 5.4, 0xec4899, fade * 0.85);
+          } else if (abName === 'Out With a Bang') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            putRing(tx, tz, 1.6 + u * 6.0, 0xf97316, fade * 0.9);
+            this._putPillar(tx, tz, 1.9 * (1 - u * 0.3), 0xf97316, 0xfef08a, fade * 0.72);
+          } else if (abName === 'Wicked Discharge') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            putRing(tx, tz, 1.4 + u * 5.0, 0xa855f7, fade * 0.84);
+            this._putCloud(tx, 1.5 + u * 1.2, tz, 1.15, 0x7e22ce, fade * 0.52);
+          } else if (abName === 'Primal Attraction' || abName === 'Love Crazed') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            this._putPillar(bx, bz, 2.0 + u * 1.5, 0xf472b6, 0xfbcfe8, fade * 0.65);
           } else {
             const cols = { 11: 0xf59e0b, 12: 0x34d399, 13: 0xa3e635, 14: 0xc084fc, 15: 0xff595e };
             const maxR = kind === 13 ? 4.8 : (kind === 11 ? 9.5 : 6.8);
@@ -4974,6 +5165,8 @@
             this._putPillar(bx, bz, 1.0 + prog * 1.7, 0x60a5fa, 0xe0f2fe, 0.28 + prog * 0.26);
           } else if (charging && abName === 'Lunar Rage') {
             this._putPillar(bx, bz, 0.95 + prog * 1.6, 0x38bdf8, 0xfef08a, 0.28 + prog * 0.24);
+          } else if (charging && abName === 'Passion Nova') {
+            this._putPillar(bx, bz, 1.0 + prog * 1.7, 0xec4899, 0xfbcfe8, 0.28 + prog * 0.26);
           }
           if (this.opts.zoneLabels && this._activeZoneLabels.length < 9) {
             this._activeZoneLabels.push({
