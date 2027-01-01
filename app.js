@@ -363,7 +363,7 @@
     const opts = raid.dates.map((d) => {
       const opt = document.createElement('option');
       opt.value = d.reportCode;
-      opt.textContent = `${d.date} · ${d.pullCount}p`;
+      opt.textContent = `${d.dateLabel || d.date} · ${d.pullCount}p`;
       return opt;
     });
     els.dateSelect.replaceChildren(...opts);

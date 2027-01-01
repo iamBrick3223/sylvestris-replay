@@ -99,6 +99,19 @@
     "Wicked Discharge": '#a855f7',
     "Primal Attraction": '#f472b6',
     "Love Crazed": '#fb7185',
+    "Arcane Vulnerability": '#818cf8',
+    "Time Stop": '#fbbf24',
+    "Overflowing Mana": '#67e8f9',
+    "Runic Tempest": '#a78bfa',
+    "Astral Presence": '#c084fc',
+    "Arcane Cascade": '#38bdf8',
+    "Mark of the Raven": '#a855f7',
+    "Deepening Shadows": '#7e22ce',
+    "Shadow Pool": '#c084fc',
+    "Fan of Knives": '#f97316',
+    "Shadow Strike": '#f43f5e',
+    "Shadow Barrage": '#ef4444',
+    "Enveloping Shadows": '#9333ea',
   };
 
   // Classic WoW dispel-type border colours & crisp vector glyph kinds for all hostile debuffs
@@ -168,6 +181,16 @@
     "Wicked Discharge":      { border: '#a855f7', bg: '#2e1065', fg: '#e9d5ff', glyph: 'bolt',   code: 'W' },
     "Primal Attraction":     { border: '#f472b6', bg: '#500724', fg: '#fce7f3', glyph: 'curse',  code: 'A' },
     "Love Crazed":           { border: '#fb7185', bg: '#4c0519', fg: '#ffe4e6', glyph: 'flame',  code: 'L' },
+    "Arcane Vulnerability":  { border: '#818cf8', bg: '#1e1b4b', fg: '#e0e7ff', glyph: 'curse',  code: 'V' },
+    "Time Stop":             { border: '#fbbf24', bg: '#451a03', fg: '#fef08a', glyph: 'stun',   code: 'T' },
+    "Overflowing Mana":      { border: '#67e8f9', bg: '#083344', fg: '#cffafe', glyph: 'orb',    code: 'M' },
+    "Runic Tempest":         { border: '#a78bfa', bg: '#2e1065', fg: '#ede9fe', glyph: 'bolt',   code: 'R' },
+    "Arcane Cascade":        { border: '#38bdf8', bg: '#082f49', fg: '#bae6fd', glyph: 'orb',    code: 'C' },
+    "Mark of the Raven":     { border: '#a855f7', bg: '#2e1065', fg: '#e9d5ff', glyph: 'curse',  code: 'R' },
+    "Deepening Shadows":     { border: '#7e22ce', bg: '#1e0a3c', fg: '#d8b4fe', glyph: 'plague', code: 'S' },
+    "Shadow Pool":           { border: '#c084fc', bg: '#3b0764', fg: '#f3e8ff', glyph: 'poison', code: 'P' },
+    "Fan of Knives":         { border: '#f97316', bg: '#431407', fg: '#fed7aa', glyph: 'slash',  code: 'K' },
+    "Shadow Strike":         { border: '#f43f5e', bg: '#4c0519', fg: '#fecdd3', glyph: 'slash',  code: 'S' },
   };
 
   function drawDebuffIcon(ctx, x, y, sz, name, rem, dur) {
@@ -2552,6 +2575,197 @@
       runeCircle.add(r1);
       bodyGroup.add(runeCircle);
       bodyGroup.userData.runeCircle = runeCircle;
+    } else if (kind === 'songwood') {
+      // Del'lynar Songwood: tall astral night-elf archmage/spellweaver with sapphire-indigo robe, crescent diadem, rune halo & twin star-tipped staff
+      const robeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.52, metalness: 0.25, flatShading: true });
+      const indigoMat = new THREE.MeshStandardMaterial({ color: 0x4338ca, emissive: 0x312e81, emissiveIntensity: 0.35, roughness: 0.45, flatShading: true });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, metalness: 0.72, flatShading: true });
+      const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6, flatShading: true });
+
+      const robe = new THREE.Mesh(new THREE.ConeGeometry(1.95, 4.3, 8), robeMat);
+      robe.position.y = 2.15;
+      robe.castShadow = true;
+      bodyGroup.add(robe);
+
+      const sash = new THREE.Mesh(new THREE.ConeGeometry(1.55, 2.7, 6), indigoMat);
+      sash.position.set(0, 2.45, 0.22);
+      sash.castShadow = true;
+      bodyGroup.add(sash);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.78, 2.1, 7), indigoMat);
+      torso.position.y = 4.6;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      // Shoulder pauldrons
+      for (const sx of [-1, 1]) {
+        const p = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68, 0), goldMat);
+        p.scale.set(1.2, 0.68, 0.95);
+        p.position.set(sx * 1.25, 5.25, 0);
+        bodyGroup.add(p);
+      }
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 0), skinMat);
+      head.position.set(0, 6.25, 0.12);
+      bodyGroup.add(head);
+
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.28), cyanGlow);
+      eyes.position.set(0, 6.28, 0.78);
+      bodyGroup.add(eyes);
+
+      // Night-elf ears
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.78, 4), skinMat);
+        ear.position.set(sx * 0.78, 6.32, -0.04);
+        ear.rotation.z = -sx * 1.25;
+        bodyGroup.add(ear);
+      }
+
+      // Crescent gold diadem & glowing star crest
+      const diadem = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.1, 4, 12, Math.PI * 1.15), goldMat);
+      diadem.position.set(0, 6.82, 0.05);
+      diadem.rotation.z = Math.PI * 0.92;
+      bodyGroup.add(diadem);
+      const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), cyanGlow);
+      crest.position.set(0, 7.22, 0.28);
+      bodyGroup.add(crest);
+
+      // Floating astral rune halo + satellites
+      const orbGroup = new THREE.Group();
+      orbGroup.position.set(0, 5.4, -0.5);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.09, 4, 18), new THREE.MeshBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.72 }));
+      halo.rotation.y = Math.PI * 0.06;
+      orbGroup.add(halo);
+      for (let i = 0; i < 3; i++) {
+        const ang = (i * Math.PI * 2) / 3;
+        const sat = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), i === 0 ? cyanGlow : goldMat);
+        sat.position.set(Math.cos(ang) * 1.75, Math.sin(ang) * 1.75, 0.1);
+        orbGroup.add(sat);
+      }
+      bodyGroup.add(orbGroup);
+      bodyGroup.userData.orb = orbGroup;
+
+      // Arms & twin star-tipped arcane staff
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-1.35, 5.1, 0.1);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(1.35, 5.1, 0.1);
+      const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 1.9, 5), indigoMat);
+      lSleeve.position.set(-0.25, -0.75, 0.45);
+      lSleeve.rotation.x = 0.5;
+      leftArm.add(lSleeve);
+      const lOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), cyanGlow);
+      lOrb.position.set(-0.45, -1.25, 1.15);
+      leftArm.add(lOrb);
+
+      const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 1.9, 5), indigoMat);
+      rSleeve.position.set(0.25, -0.75, 0.45);
+      rSleeve.rotation.x = 0.5;
+      rightArm.add(rSleeve);
+      const staffShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 6.2, 5), goldMat);
+      staffShaft.position.set(0.55, -0.5, 1.15);
+      staffShaft.rotation.x = 0.16;
+      rightArm.add(staffShaft);
+      const staffHead = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.1, 4, 10), goldMat);
+      staffHead.position.set(0.55, 2.45, 1.62);
+      rightArm.add(staffHead);
+      const staffCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), cyanGlow);
+      staffCore.position.set(0.55, 2.45, 1.62);
+      rightArm.add(staffCore);
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+
+      const runeCircle = new THREE.Group();
+      runeCircle.position.y = 0.09;
+      const r1 = new THREE.Mesh(new THREE.RingGeometry(3.0, 3.38, 24), new THREE.MeshBasicMaterial({ color: 0x818cf8, side: THREE.DoubleSide, transparent: true, opacity: 0.68, depthWrite: false }));
+      r1.rotation.x = -Math.PI / 2;
+      runeCircle.add(r1);
+      bodyGroup.add(runeCircle);
+      bodyGroup.userData.runeCircle = runeCircle;
+    } else if (kind === 'darkhallow') {
+      // Sonya Darkhallow: shadowy raven-warden assassin/void-queen with hooded obsidian mantle, feathered raven wings & dual curved shadow daggers
+      const obsMat = new THREE.MeshStandardMaterial({ color: 0x11101d, roughness: 0.55, metalness: 0.35, flatShading: true });
+      const cloakMat = new THREE.MeshStandardMaterial({ color: 0x2e1065, emissive: 0x1e1b4b, emissiveIntensity: 0.32, roughness: 0.6, flatShading: true });
+      const violetMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.7, flatShading: true });
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 0.55, metalness: 0.75, roughness: 0.25, flatShading: true });
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0x1e1b2e, emissive: 0x4c1d95, emissiveIntensity: 0.28, side: THREE.DoubleSide, flatShading: true });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
+
+      const skirt = new THREE.Mesh(new THREE.ConeGeometry(1.85, 3.9, 7), obsMat);
+      skirt.position.y = 1.95;
+      skirt.castShadow = true;
+      bodyGroup.add(skirt);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.75, 2.2, 7), cloakMat);
+      torso.position.y = 4.35;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      // Hooded obsidian mantle & glowing violet eyes
+      const hood = new THREE.Mesh(new THREE.ConeGeometry(1.12, 1.85, 6), obsMat);
+      hood.position.set(0, 6.25, -0.05);
+      hood.rotation.x = -0.18;
+      bodyGroup.add(hood);
+      const face = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68, 0), obsMat);
+      face.position.set(0, 5.98, 0.14);
+      bodyGroup.add(face);
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.17, 0.28), eyeMat);
+      eyes.position.set(0, 6.02, 0.74);
+      bodyGroup.add(eyes);
+
+      // Raven-wing feathered shoulder cloak
+      const leftWing = new THREE.Group();
+      leftWing.position.set(-0.9, 4.95, -0.62);
+      const rightWing = new THREE.Group();
+      rightWing.position.set(0.9, 4.95, -0.62);
+      for (const [wg, s] of [[leftWing, -1], [rightWing, 1]]) {
+        const wMain = new THREE.Mesh(new THREE.ConeGeometry(1.45, 4.1, 3), wingMat);
+        wMain.scale.set(1.0, 1.0, 0.16);
+        wMain.position.set(s * 1.75, 0.55, -0.22);
+        wMain.rotation.z = -s * 1.08;
+        wg.add(wMain);
+        const wTrim = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.7, 3), violetMat);
+        wTrim.scale.set(0.85, 1.0, 0.14);
+        wTrim.position.set(s * 1.35, -0.15, -0.12);
+        wTrim.rotation.z = -s * 1.28;
+        wg.add(wTrim);
+      }
+      bodyGroup.add(leftWing, rightWing);
+      bodyGroup.userData.leftWing = leftWing;
+      bodyGroup.userData.rightWing = rightWing;
+
+      // Dual curved shadow daggers
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-1.35, 4.85, 0.1);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(1.35, 4.85, 0.1);
+      for (const [ag, s] of [[leftArm, -1], [rightArm, 1]]) {
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 1.8, 5), cloakMat);
+        sleeve.position.set(s * 0.25, -0.65, 0.52);
+        sleeve.rotation.x = 0.55;
+        ag.add(sleeve);
+        const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.18), violetMat);
+        hilt.position.set(s * 0.45, -1.15, 1.25);
+        ag.add(hilt);
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 2.35, 4), bladeMat);
+        blade.position.set(s * 0.48, -0.95, 2.25);
+        blade.rotation.x = Math.PI * 0.44;
+        blade.rotation.z = -s * 0.22;
+        ag.add(blade);
+      }
+      bodyGroup.add(leftArm, rightArm);
+      bodyGroup.userData.leftArm = leftArm;
+      bodyGroup.userData.rightArm = rightArm;
+
+      const runeCircle = new THREE.Group();
+      runeCircle.position.y = 0.09;
+      const r1 = new THREE.Mesh(new THREE.RingGeometry(2.95, 3.35, 24), new THREE.MeshBasicMaterial({ color: 0xa855f7, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }));
+      r1.rotation.x = -Math.PI / 2;
+      runeCircle.add(r1);
+      bodyGroup.add(runeCircle);
+      bodyGroup.userData.runeCircle = runeCircle;
     } else {
       const mat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5, flatShading: true });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 5.0, 6), mat);
@@ -2701,11 +2915,14 @@
         amethyst: 0x160d24,
         totemcave: 0x0f1822,
         sorrowcave: 0x091c22,
+        sayaadcave: 0x1a0b1e,
+        songwoodcave: 0x101326,
+        darkhallowcave: 0x0e0a1a,
       };
       this.scene.fog.color.setHex(fogColors[data.meta.theme] || 0x111a24);
 
       // Switch sky, ground texture & perimeter props between Hyjal Summit and Barrow Deeps
-      const isBarrow = data.meta.zoneId === 3003 || data.meta.theme === 'frostcave' || data.meta.theme === 'webcave' || data.meta.theme === 'amethyst' || data.meta.theme === 'totemcave' || data.meta.theme === 'sorrowcave';
+      const isBarrow = data.meta.zoneId === 3003 || data.meta.theme === 'frostcave' || data.meta.theme === 'webcave' || data.meta.theme === 'amethyst' || data.meta.theme === 'totemcave' || data.meta.theme === 'sorrowcave' || data.meta.theme === 'sayaadcave' || data.meta.theme === 'songwoodcave' || data.meta.theme === 'darkhallowcave';
       this.hyjalEnvGroup.visible = !isBarrow;
       this.barrowEnvGroup.visible = isBarrow;
       this.hyjalSky.visible = !isBarrow;
@@ -4772,6 +4989,72 @@
           } else if (abName === 'Primal Attraction' || abName === 'Love Crazed') {
             const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
             this._putPillar(bx, bz, 2.0 + u * 1.5, 0xf472b6, 0xfbcfe8, fade * 0.65);
+          } else if (abName === 'Arcane Orb') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            putRing(tx, tz, 1.8 + u * 8.0, 0x38bdf8, fade * 0.9);
+            this._putPillar(tx, tz, 1.55 * (1 - u * 0.25), 0x818cf8, 0x67e8f9, fade * 0.65);
+            this._putCloud(tx, 2.0 + u * 1.0, tz, 1.65, 0x38bdf8, fade * 0.52);
+          } else if (abName === 'Runic Tempest') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            putRing(bx, bz, 3.0 + u * 26.0, 0x818cf8, fade * 0.9);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt * 1.2;
+              this._putPillar(bx + Math.cos(ang) * (3.0 + u * 15.0), bz + Math.sin(ang) * (3.0 + u * 15.0), 1.0 * fade + 0.2, 0x818cf8, 0x67e8f9, fade * 0.58);
+            }
+          } else if (abName === 'Arcane Cascade' || abName === 'Overflowing Mana') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            const col = abName === 'Arcane Cascade' ? 0xc084fc : 0x67e8f9;
+            putRing(tx, tz, 1.5 + u * 6.5, col, fade * 0.85);
+            this._putCloud(tx, 1.6 + u * 1.2, tz, 1.25, col, fade * 0.5);
+          } else if (abName === 'Inexorable Advance') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            this._putSlash(bx + Math.cos(-bf) * 3.8, 2.4, bz + Math.sin(-bf) * 3.8, 0.22, Math.PI / 2 + bf, 0.18, 6.8, 0xf472b6, fade);
+            this._putSlash(bx + Math.cos(-bf) * 3.8, 1.5, bz + Math.sin(-bf) * 3.8, 0.22, Math.PI / 2 + bf, -0.18, 6.0, 0x818cf8, fade * 0.86);
+          } else if (abName === 'Time Stop' || abName === 'Open Portal') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const col = abName === 'Time Stop' ? 0xfbbf24 : 0xa78bfa;
+            putRing(bx, bz, 2.5 + u * (abName === 'Time Stop' ? 28.0 : 9.0), col, fade * 0.9);
+            this._putPillar(bx, bz, 2.3 * (1 - u * 0.2), col, 0xe0e7ff, fade * 0.72);
+          } else if (abName === 'Shadow Barrage') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            if (ss && ts) {
+              this._putBolt(bx, 3.8, bz, ts.renderX, 1.8, ts.renderZ, 1.55, 0xef4444, fade, vt);
+            }
+            this._putSlash(bx + Math.cos(-bf) * 4.5, 2.5, bz + Math.sin(-bf) * 4.5, 0.25, Math.PI / 2 + bf, 0.2, 7.6, 0xef4444, fade);
+            this._putSlash(bx + Math.cos(-bf) * 4.5, 1.6, bz + Math.sin(-bf) * 4.5, 0.25, Math.PI / 2 + bf, -0.2, 6.8, 0xa855f7, fade * 0.88);
+            this._putCloud(bx + Math.cos(-bf) * 6.0, 1.8, bz + Math.sin(-bf) * 6.0, 1.4, 0x4c1d95, fade * 0.55);
+          } else if (abName === 'Mark of the Raven') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            putRing(tx, tz, 1.5 + u * 6.0, 0xa855f7, fade * 0.88);
+            this._putPillar(tx, tz, 1.75 * (1 - u * 0.25), 0x7e22ce, 0xe879f9, fade * 0.68);
+          } else if (abName === 'Fan of Knives') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            putRing(bx, bz, 1.8 + u * 8.5, 0xf97316, fade * 0.88);
+            for (let k = 0; k < 8; k++) {
+              const ang = (k / 8) * Math.PI * 2 + u * 0.4;
+              const d0 = 1.6 + u * 3.0, d1 = d0 + 4.8;
+              this._putArrow(bx + Math.cos(ang) * d0, 1.9, bz + Math.sin(ang) * d0, bx + Math.cos(ang) * d1, 1.7, bz + Math.sin(ang) * d1, 1.0, 0xf97316, 0xfef08a, fade);
+            }
+          } else if (abName === 'Shadow Strike' || abName === 'Forceful Kick') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            const bf = ss ? ss.facing : 0;
+            const col = abName === 'Shadow Strike' ? 0xf43f5e : 0xfbbf24;
+            this._putSlash(bx + Math.cos(-bf) * 3.4, 2.2, bz + Math.sin(-bf) * 3.4, 0.24, Math.PI / 2 + bf, 0.2, 6.0, col, fade);
+          } else if (abName === 'Enveloping Shadows') {
+            const bx = ss ? ss.renderX : vx, bz = ss ? ss.renderZ : vz;
+            putRing(bx, bz, 3.0 + u * 29.0, 0x9333ea, fade * 0.9);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2 + vt;
+              this._putCloud(bx + Math.cos(ang) * (3.0 + u * 18.0), 1.8 + u * 1.6, bz + Math.sin(ang) * (3.0 + u * 18.0), 1.75, 0x3b0764, fade * 0.58);
+            }
+          } else if (abName === 'Shadow Pool' || abName === 'Blink') {
+            const tx = ts ? ts.renderX : vx, tz = ts ? ts.renderZ : vz;
+            const col = abName === 'Shadow Pool' ? 0xc084fc : 0x38bdf8;
+            putRing(tx, tz, 1.4 + u * 6.0, col, fade * 0.84);
+            putDisc(tx, tz, 1.2 + u * 5.2, col, fade * 0.28);
+            this._putCloud(tx, 1.2 + u * 1.4, tz, 1.35, 0x4c1d95, fade * 0.52);
           } else {
             const cols = { 11: 0xf59e0b, 12: 0x34d399, 13: 0xa3e635, 14: 0xc084fc, 15: 0xff595e };
             const maxR = kind === 13 ? 4.8 : (kind === 11 ? 9.5 : 6.8);
@@ -5167,6 +5450,16 @@
             this._putPillar(bx, bz, 0.95 + prog * 1.6, 0x38bdf8, 0xfef08a, 0.28 + prog * 0.24);
           } else if (charging && abName === 'Passion Nova') {
             this._putPillar(bx, bz, 1.0 + prog * 1.7, 0xec4899, 0xfbcfe8, 0.28 + prog * 0.26);
+          } else if (charging && abName === 'Runic Tempest') {
+            this._putPillar(bx, bz, 1.0 + prog * 1.6, 0x818cf8, 0x67e8f9, 0.28 + prog * 0.26);
+          } else if (charging && abName === 'Time Stop') {
+            this._putPillar(bx, bz, 1.0 + prog * 1.8, 0xfbbf24, 0xfef08a, 0.3 + prog * 0.28);
+          } else if (charging && abName === 'Enveloping Shadows') {
+            this._putPillar(bx, bz, 1.0 + prog * 1.7, 0x9333ea, 0xd8b4fe, 0.28 + prog * 0.26);
+          } else if (charging && abName === 'Shadow Barrage') {
+            this._putPillar(bx, bz, 1.0 + prog * 1.7, 0xef4444, 0xe879f9, 0.3 + prog * 0.28);
+          } else if (charging && abName === 'Arcane Orb') {
+            this._putPillar(bx, bz, 0.9 + prog * 1.4, 0x38bdf8, 0xe0f2fe, 0.26 + prog * 0.24);
           }
           if (this.opts.zoneLabels && this._activeZoneLabels.length < 9) {
             this._activeZoneLabels.push({
